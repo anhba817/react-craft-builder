@@ -1,11 +1,19 @@
-import { Button } from "@/components/ui/button"
- 
+import { Button } from "@/components/ui/button";
+import { Editor, Element, Frame } from "@craftjs/core";
+
 function App() {
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center">
-      <Button>Click me</Button>
-    </div>
-  )
+    <Editor resolver={{}}>
+      <Frame>
+        <Element
+          className="flex min-h-svh flex-col items-center justify-center"
+          canvas
+        >
+          <Button>Click me</Button>
+        </Element>
+      </Frame>
+    </Editor>
+  );
 }
- 
-export default App
+
+export default App;
