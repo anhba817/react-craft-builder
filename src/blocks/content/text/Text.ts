@@ -1,16 +1,32 @@
 import type { BlockDefinition } from "@/blocks/types";
-import { TextComponent, TextSettings, type TextProps } from "./TextComponent";
+import {
+  TextComponent,
+  type TextBlockProps,
+} from "./TextComponent";
 
-export const TextBlock: BlockDefinition<TextProps> = {
-  type: "Text",
-  name: "Text",
-  category: "content",
+export const TextBlock: BlockDefinition<TextBlockProps> = {
+  schema: {
+    type: "Text",
+    name: "Text",
+    category: "content",
+    version: 1,
+    defaultProps: {
+      text: "Edit me",
+    },
+  },
 
   component: TextComponent,
-  settings: TextSettings,
-
-  defaultProps: {
-    text: "Edit me",
+  controls: [
+    {
+      key: "text",
+      label: "Text",
+      placeholder: "Enter text",
+      type: "text",
+    },
+  ],
+  insert: {
+    description: "Editable paragraph text",
+    keywords: ["text", "paragraph", "copy"],
   },
 
   craft: {

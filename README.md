@@ -1,73 +1,41 @@
-# React + TypeScript + Vite
+# React Craft Builder
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A plugin-oriented React builder built on top of Craft.js.
 
-Currently, two official plugins are available:
+## Package Surface
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `react-craft-builder`
+- `react-craft-builder/core`
+- `react-craft-builder/react`
+- `react-craft-builder/craft`
+- `react-craft-builder/plugins`
+- `react-craft-builder/styles.css`
 
-## React Compiler
+## Development
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- `npm run dev` starts the demo app.
+- `npm run build` emits:
+  - library bundles in `dist/lib`
+  - type declarations in `dist/types`
+  - demo output in `dist/demo`
 
-## Expanding the ESLint configuration
+## Consumer Styles
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Import the packaged stylesheet when using the default shell/components:
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```ts
+import "react-craft-builder/styles.css";
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Publish Checklist
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+- Run `npm run lint`
+- Run `npm run build`
+- Run `npm pack --dry-run`
+- Review `CHANGELOG.md`
+- Publish with `npm publish`
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Notes
+
+- `react`, `react-dom`, and `@craftjs/core` are peer dependencies.
+- The demo app lives under `src/demo` and is not part of the package API.

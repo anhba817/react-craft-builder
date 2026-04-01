@@ -5,26 +5,26 @@ import {
 import { cn } from "@/lib/utils";
 import { useNode } from "@craftjs/core";
 import { Loader2 } from "lucide-react";
-import type { ReactNode } from "react";
 
-export type ButtonProps = Omit<UiButtonProps, "prefix"> & {
-  prefix?: ReactNode;
-  suffix?: ReactNode;
+type ButtonType = "button" | "submit" | "reset";
+
+export type ButtonBlockProps = {
+  label: string;
+  variant?: UiButtonProps["variant"];
+  size?: UiButtonProps["size"];
+  type?: ButtonType;
+  disabled?: boolean;
   isLoading?: boolean;
 };
 
-export const ButtonComponent = (props: ButtonProps) => {
-  const {
-    isLoading = false,
-    disabled,
-    prefix,
-    suffix,
-    children,
-    size = "default",
-    type = "button",
-    className,
-    ...restProps
-  } = props;
+export const ButtonComponent = ({
+  label,
+  variant = "default",
+  size = "default",
+  type = "button",
+  disabled = false,
+  isLoading = false,
+}: ButtonBlockProps) => {
   const {
     connectors: { connect, drag },
   } = useNode();
@@ -35,37 +35,16 @@ export const ButtonComponent = (props: ButtonProps) => {
         connect(drag(ref!));
       }}
       type={type}
+      variant={variant}
       size={size}
       disabled={isLoading || disabled}
       className={cn(
         "whitespace-nowrap",
-        (isLoading || prefix || suffix) &&
-          ["lg", "default"].some((x) => x === size) &&
-          "px-4",
-        className,
+        isLoading && ["lg", "default"].some((value) => value === size) && "px-4",
       )}
-      {...restProps}
     >
-      {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : prefix}
-      {children}
-      {suffix}
+      {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+      {label}
     </UiButton>
-  );
-};
-
-export const ButtonSettings = () => {
-  const { actions, children } = useNode((node) => ({
-    children: node.data.props.children,
-  }));
-
-  return (
-    <input
-      value={children}
-      onChange={(e) =>
-        actions.setProp((props: ButtonProps) => {
-          props.children = e.target.value;
-        })
-      }
-    />
   );
 };

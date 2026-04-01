@@ -1,24 +1,66 @@
 {
   "name": "react-craft-builder",
-  "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
+  "main": "./dist/lib/index.js",
+  "module": "./dist/lib/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/lib/index.js"
+    },
+    "./core": {
+      "types": "./dist/types/core.d.ts",
+      "import": "./dist/lib/core.js"
+    },
+    "./react": {
+      "types": "./dist/types/react.d.ts",
+      "import": "./dist/lib/react.js"
+    },
+    "./craft": {
+      "types": "./dist/types/craft.d.ts",
+      "import": "./dist/lib/craft.js"
+    },
+    "./plugins": {
+      "types": "./dist/types/plugins.d.ts",
+      "import": "./dist/lib/plugins.js"
+    },
+    "./styles.css": "./dist/lib/styles.css"
+  },
+  "files": [
+    "dist/lib/**/*.js",
+    "dist/lib/**/*.css",
+    "dist/types/**/*.d.ts",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
+    "clean": "node --input-type=module --eval \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\"",
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b tsconfig.app.json tsconfig.node.json",
+    "build": "npm run clean && npm run typecheck && npm run build:lib && npm run build:demo",
+    "build:demo": "vite build --mode demo",
+    "build:lib": "npm run build:lib:types && node ./scripts/build-lib.mjs",
+    "build:lib:types": "tsc -b tsconfig.lib.json --force",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview --mode demo"
+  },
+  "peerDependencies": {
+    "@craftjs/core": "^0.2.12",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
   },
   "dependencies": {
-    "@craftjs/core": "^0.2.12",
     "@fontsource-variable/geist": "^5.2.8",
     "@tailwindcss/vite": "^4.2.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.7.0",
     "radix-ui": "^1.4.3",
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4",
     "shadcn": "^4.1.1",
     "tailwind-merge": "^3.5.0",
     "tailwindcss": "^4.2.2",
@@ -29,11 +71,14 @@
     "@types/node": "^24.12.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
+    "@craftjs/core": "^0.2.12",
     "@vitejs/plugin-react": "^6.0.1",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.4.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.57.0",
     "vite": "^8.0.1"
