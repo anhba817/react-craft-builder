@@ -4,6 +4,7 @@ import type {
   BlockDefinition,
   BlockProps,
 } from "@/blocks/types";
+import type { StoredDocumentMigration } from "./persistence";
 import type { RegisteredBlock } from "./normalizeBlock";
 
 export type BuilderPlugin = {
@@ -15,6 +16,7 @@ export type BuilderPlugin = {
 export type BuilderPluginApi = {
   registerBlock<Props extends BlockProps>(block: BlockDefinition<Props>): void;
   registerCommand(command: BuilderCommand): void;
+  registerMigration(migration: StoredDocumentMigration): void;
 };
 
 export type Builder = {
@@ -23,6 +25,7 @@ export type Builder = {
   getInsertableBlocks(): BuilderInsertItem[];
   getCommand(id: string): BuilderCommand | undefined;
   getCommands(): BuilderCommand[];
+  getMigrations(): StoredDocumentMigration[];
 };
 
 export type BuilderInsertItem = Pick<
@@ -45,6 +48,9 @@ export type BuilderEditorActions = {
 };
 
 export type BuilderEditorQuery = {
+  getState(): {
+    nodes: Record<string, Node>;
+  };
   node(id: string): {
     childNodes(): string[];
     get(): Node;
@@ -52,6 +58,18 @@ export type BuilderEditorQuery = {
   };
   parseReactElement(reactElement: ReactElement): {
     toNodeTree(normalize?: (node: Node, jsx: ReactElement) => void): NodeTree;
+  };
+  parseFreshNode(freshNode: {
+    id?: string;
+    data: {
+      custom?: Record<string, unknown>;
+      hidden?: boolean;
+      isCanvas?: boolean;
+      props?: BlockProps;
+      type: string | React.ElementType;
+    };
+  }): {
+    toNode(normalize?: (node: Node) => void): Node;
   };
 };
 

@@ -4,6 +4,8 @@ import type {
   BlockCategory,
   BlockDefinition,
   BlockProps,
+  BlockTemplateFactoryContext,
+  BlockTemplateNode,
 } from "@/blocks/types";
 
 export type RegisteredBlock = {
@@ -14,6 +16,7 @@ export type RegisteredBlock = {
   defaultProps: BlockProps;
   component: ComponentType<BlockProps>;
   createElement: (props?: BlockProps) => ReactElement;
+  createNodeTree?: (props?: BlockProps) => BlockTemplateNode;
   settings?: AnyBlockDefinition["settings"];
   controls?: AnyBlockDefinition["controls"];
   craft?: AnyBlockDefinition["craft"];
@@ -26,6 +29,11 @@ export type RegisteredBlock = {
 export function normalizeBlockDefinition<Props extends BlockProps>(
   block: BlockDefinition<Props>,
 ): RegisteredBlock {
+  const nodeTreeContext: BlockTemplateFactoryContext = {
+    createTemplateNode: (node) => node,
+  };
+  const createNodeTree = block.createNodeTree;
+
   return {
     type: block.schema.type,
     name: block.schema.name,
@@ -40,6 +48,9 @@ export function normalizeBlockDefinition<Props extends BlockProps>(
 
       return createReactElement(block.component, props as Props);
     },
+    createNodeTree: createNodeTree
+      ? (props = block.schema.defaultProps) => createNodeTree(props as Props, nodeTreeContext)
+      : undefined,
     settings: block.settings,
     controls: block.controls,
     craft: block.craft,

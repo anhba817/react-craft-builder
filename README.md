@@ -11,13 +11,22 @@ A plugin-oriented React builder built on top of Craft.js.
 - `react-craft-builder/plugins`
 - `react-craft-builder/styles.css`
 
+## Documentation
+
+- user guide: `docs/user-guide.md`
+- developer architecture: `docs/developer-architecture.md`
+- fetch repository contract: `docs/api/document-repository.md`
+
 ## Development
 
 - `npm run dev` starts the demo app.
+- `npm run dev:api` starts the mock `/api/documents` server.
+- `npm run dev:fetch` starts the demo against the mock fetch repository.
 - `npm run build` emits:
   - library bundles in `dist/lib`
   - type declarations in `dist/types`
   - demo output in `dist/demo`
+- backend contract for the fetch repository lives in `docs/api/document-repository.md`
 
 ## Consumer Styles
 
@@ -39,3 +48,4 @@ import "react-craft-builder/styles.css";
 
 - `react`, `react-dom`, and `@craftjs/core` are peer dependencies.
 - The demo app lives under `src/demo` and is not part of the package API.
+- Automated tests use internal-only build artifacts and helper exports; they are not part of the published package surface.

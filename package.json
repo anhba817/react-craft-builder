@@ -41,12 +41,15 @@
   "scripts": {
     "clean": "node --input-type=module --eval \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\"",
     "dev": "vite",
+    "dev:api": "node ./scripts/mock-document-server.mjs",
+    "dev:fetch": "VITE_DOCUMENT_REPOSITORY=fetch VITE_DOCUMENTS_ENDPOINT=http://localhost:4010/api/documents vite",
     "typecheck": "tsc -b tsconfig.app.json tsconfig.node.json",
     "build": "npm run clean && npm run typecheck && npm run build:lib && npm run build:demo",
     "build:demo": "vite build --mode demo",
     "build:lib": "npm run build:lib:types && node ./scripts/build-lib.mjs",
     "build:lib:types": "tsc -b tsconfig.lib.json --force",
     "lint": "eslint .",
+    "test": "npm run build:lib && node --test tests/**/*.test.mjs",
     "preview": "vite preview --mode demo"
   },
   "peerDependencies": {

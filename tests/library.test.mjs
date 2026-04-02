@@ -1,0 +1,533 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const testing = await import(new URL("../dist/test/testing.js", import.meta.url));
+
+test("template helpers create expected node shapes", () => {
+  const textNode = testing.templateNode("Text", { text: "Hello" });
+  const stackNode = testing.canvasTemplateNode("Stack", { direction: "vertical" }, [textNode]);
+
+  assert.deepEqual(textNode, {
+    props: { text: "Hello" },
+    type: "Text",
+  });
+  assert.deepEqual(stackNode, {
+    children: [textNode],
+    isCanvas: true,
+    props: { direction: "vertical" },
+    type: "Stack",
+  });
+});
+
+test("hero section template expands into nested layout and CTA nodes", () => {
+  const heroTree = testing.createHeroSectionTemplate({
+    align: "center",
+    padding: "xl",
+    tone: "accent",
+  });
+
+  assert.equal(heroTree.type, "HeroSection");
+  assert.equal(heroTree.isCanvas, true);
+  assert.equal(heroTree.children?.[0]?.type, "Stack");
+  assert.equal(heroTree.children?.[0]?.children?.[0]?.type, "Text");
+  assert.equal(heroTree.children?.[0]?.children?.[2]?.type, "Stack");
+  assert.equal(heroTree.children?.[0]?.children?.[2]?.children?.[0]?.type, "Button");
+  assert.equal(heroTree.children?.[0]?.children?.[2]?.children?.[1]?.type, "Button");
+});
+
+test("feature grid template expands into two nested section cards", () => {
+  const featureTree = testing.createFeatureGridTemplate({
+    padding: "xl",
+    tone: "default",
+  });
+
+  assert.equal(featureTree.type, "FeatureGrid");
+  assert.equal(featureTree.isCanvas, true);
+
+  const rowStack = featureTree.children?.[0]?.children?.[2];
+  assert.equal(rowStack?.type, "Stack");
+  assert.equal(rowStack?.children?.[0]?.type, "Section");
+  assert.equal(rowStack?.children?.[1]?.type, "Section");
+});
+
+test("navbar template expands into brand, links, and CTA", () => {
+  const navbarTree = testing.createNavbarTemplate({
+    padding: "md",
+    tone: "default",
+  });
+
+  assert.equal(navbarTree.type, "Navbar");
+  assert.equal(navbarTree.isCanvas, true);
+  assert.equal(navbarTree.children?.[0]?.type, "Stack");
+  assert.equal(navbarTree.children?.[0]?.children?.[0]?.type, "Text");
+  assert.equal(navbarTree.children?.[0]?.children?.[1]?.type, "Stack");
+  assert.equal(navbarTree.children?.[0]?.children?.[2]?.type, "Button");
+});
+
+test("drag payload serialization round-trips safely", () => {
+  const payload = testing.serializePaletteDragItem({
+    blockType: "HeroSection",
+    kind: "new-block",
+  });
+
+  assert.deepEqual(testing.parsePaletteDragItem(payload), {
+    blockType: "HeroSection",
+    kind: "new-block",
+  });
+  assert.equal(testing.parsePaletteDragItem("not-json"), null);
+});
+
+test("history shortcut helper maps undo and redo correctly", () => {
+  assert.equal(
+    testing.getHistoryCommand({ ctrlKey: true, key: "z", metaKey: false, shiftKey: false }),
+    "undo",
+  );
+  assert.equal(
+    testing.getHistoryCommand({ ctrlKey: false, key: "z", metaKey: true, shiftKey: true }),
+    "redo",
+  );
+  assert.equal(
+    testing.getHistoryCommand({ ctrlKey: false, key: "y", metaKey: false, shiftKey: false }),
+    null,
+  );
+});
+
+test("selection shortcut helper maps editing commands correctly", () => {
+  assert.equal(
+    testing.getSelectionCommand({ ctrlKey: true, key: "c", metaKey: false, shiftKey: false }),
+    "copy",
+  );
+  assert.equal(
+    testing.getSelectionCommand({ ctrlKey: true, key: "v", metaKey: false, shiftKey: false }),
+    "paste",
+  );
+  assert.equal(
+    testing.getSelectionCommand({ ctrlKey: true, key: "d", metaKey: false, shiftKey: false }),
+    "duplicate",
+  );
+  assert.equal(
+    testing.getSelectionCommand({ ctrlKey: false, key: "Delete", metaKey: false, shiftKey: false }),
+    "delete",
+  );
+  assert.equal(
+    testing.getSelectionCommand({ ctrlKey: false, key: "ArrowLeft", metaKey: false, shiftKey: false }),
+    "selectParent",
+  );
+});
+
+test("document persistence helpers serialize and parse JSON", () => {
+  const serializedNodes = {
+    ROOT: {
+      hidden: false,
+      isCanvas: true,
+      linkedNodes: {},
+      nodes: [],
+      parent: null,
+      props: {},
+      type: { resolvedName: "div" },
+    },
+  };
+
+  const output = testing.serializeDocument(serializedNodes);
+  const parsed = testing.parseSerializedDocument(output);
+
+  assert.deepEqual(parsed, serializedNodes);
+  assert.throws(() => testing.parseSerializedDocument("[]"), {
+    message: "Serialized document must be a JSON object.",
+  });
+});
+
+test("stored document helpers round-trip a versioned envelope", () => {
+  const serializedNodes = {
+    ROOT: {
+      hidden: false,
+      isCanvas: true,
+      linkedNodes: {},
+      nodes: [],
+      parent: null,
+      props: {},
+      type: { resolvedName: "div" },
+    },
+  };
+
+  const stored = testing.serializeStoredDocument(serializedNodes, {
+    author: "OpenAI",
+    title: "Landing Page",
+    updatedAt: "2026-04-01T12:00:00.000Z",
+  });
+  const parsed = testing.parseStoredDocument(stored);
+
+  assert.equal(parsed.kind, testing.BUILDER_DOCUMENT_KIND);
+  assert.equal(parsed.version, testing.BUILDER_DOCUMENT_VERSION);
+  assert.deepEqual(parsed.metadata, {
+    author: "OpenAI",
+    title: "Landing Page",
+    updatedAt: "2026-04-01T12:00:00.000Z",
+  });
+  assert.deepEqual(parsed.nodes, serializedNodes);
+  assert.throws(() =>
+    testing.parseStoredDocument(
+      JSON.stringify({ kind: "wrong-kind", nodes: serializedNodes, version: 1 }),
+    ),
+  {
+    message: "Stored document kind is invalid.",
+  });
+});
+
+test("stored document migrations upgrade older envelopes", () => {
+  const serializedNodes = {
+    ROOT: {
+      hidden: false,
+      isCanvas: true,
+      linkedNodes: {},
+      nodes: [],
+      parent: null,
+      props: { migrated: false },
+      type: { resolvedName: "div" },
+    },
+  };
+
+  const builder = testing.createBuilder({
+    plugins: [
+      {
+        id: "migration.test",
+        version: "1.0.0",
+        register(api) {
+          api.registerMigration({
+            fromVersion: 0,
+            migrate(nodes) {
+              return {
+                ...nodes,
+                ROOT: {
+                  ...nodes.ROOT,
+                  props: {
+                    ...nodes.ROOT.props,
+                    migrated: true,
+                  },
+                },
+              };
+            },
+            toVersion: 1,
+          });
+        },
+      },
+    ],
+  });
+
+  const upgraded = testing.parseStoredDocument(
+    JSON.stringify({
+      kind: testing.BUILDER_DOCUMENT_KIND,
+      nodes: serializedNodes,
+      version: 0,
+    }),
+    {
+      migrations: builder.getMigrations(),
+    },
+  );
+
+  assert.equal(upgraded.version, testing.BUILDER_DOCUMENT_VERSION);
+  assert.equal(upgraded.nodes.ROOT.props.migrated, true);
+  assert.throws(
+    () =>
+      testing.parseStoredDocument(
+        JSON.stringify({
+          kind: testing.BUILDER_DOCUMENT_KIND,
+          nodes: serializedNodes,
+          version: 0,
+        }),
+      ),
+    {
+      message: "No stored document migration found for version 0.",
+    },
+  );
+});
+
+test("button migration upgrades legacy children prop into current label schema", () => {
+  const serializedNodes = {
+    ROOT: {
+      hidden: false,
+      isCanvas: true,
+      linkedNodes: {},
+      nodes: ["button-1"],
+      parent: null,
+      props: {},
+      type: { resolvedName: "div" },
+    },
+    "button-1": {
+      hidden: false,
+      isCanvas: false,
+      linkedNodes: {},
+      nodes: [],
+      parent: "ROOT",
+      props: {
+        children: "Legacy CTA",
+      },
+      type: { resolvedName: "Button" },
+    },
+  };
+
+  const builder = testing.createBuilder({
+    plugins: [
+      {
+        id: "migration.button",
+        version: "1.0.0",
+        register(api) {
+          api.registerMigration({
+            fromVersion: 0,
+            migrate(nodes) {
+              return testing.migrateLegacyButtonNodes(nodes);
+            },
+            toVersion: 1,
+          });
+        },
+      },
+    ],
+  });
+
+  const upgraded = testing.parseStoredDocument(
+    JSON.stringify({
+      kind: testing.BUILDER_DOCUMENT_KIND,
+      nodes: serializedNodes,
+      version: 0,
+    }),
+    {
+      migrations: builder.getMigrations(),
+    },
+  );
+
+  assert.deepEqual(upgraded.nodes["button-1"].props, {
+    disabled: false,
+    isLoading: false,
+    label: "Legacy CTA",
+    size: "default",
+    type: "button",
+    variant: "default",
+  });
+});
+
+test("multiple block migrations from the same version compose together", () => {
+  const serializedNodes = {
+    ROOT: {
+      hidden: false,
+      isCanvas: true,
+      linkedNodes: {},
+      nodes: ["button-1", "image-1"],
+      parent: null,
+      props: {},
+      type: { resolvedName: "div" },
+    },
+    "button-1": {
+      hidden: false,
+      isCanvas: false,
+      linkedNodes: {},
+      nodes: [],
+      parent: "ROOT",
+      props: { children: "Legacy CTA" },
+      type: { resolvedName: "Button" },
+    },
+    "image-1": {
+      hidden: false,
+      isCanvas: false,
+      linkedNodes: {},
+      nodes: [],
+      parent: "ROOT",
+      props: { url: "https://example.com/legacy.png" },
+      type: { resolvedName: "Image" },
+    },
+  };
+
+  const builder = testing.createBuilder({
+    plugins: [
+      {
+        id: "migration.combo",
+        version: "1.0.0",
+        register(api) {
+          api.registerMigration({
+            fromVersion: 0,
+            migrate(nodes) {
+              return testing.migrateLegacyButtonNodes(nodes);
+            },
+            toVersion: 1,
+          });
+          api.registerMigration({
+            fromVersion: 0,
+            migrate(nodes) {
+              return testing.migrateLegacyImageNodes(nodes);
+            },
+            toVersion: 1,
+          });
+        },
+      },
+    ],
+  });
+
+  const upgraded = testing.parseStoredDocument(
+    JSON.stringify({
+      kind: testing.BUILDER_DOCUMENT_KIND,
+      nodes: serializedNodes,
+      version: 0,
+    }),
+    {
+      migrations: builder.getMigrations(),
+    },
+  );
+
+  assert.equal(upgraded.version, testing.BUILDER_DOCUMENT_VERSION);
+  assert.equal(upgraded.nodes["button-1"].props.label, "Legacy CTA");
+  assert.equal(upgraded.nodes["image-1"].props.src, "https://example.com/legacy.png");
+});
+
+test("stored document file names are deterministic", () => {
+  const fileName = testing.createStoredDocumentFileName(
+    new Date("2026-04-01T13:45:00.000Z"),
+    "Landing Page",
+  );
+
+  assert.equal(fileName, "react-craft-builder-landing-page-20260401-1345.json");
+});
+
+test("stored document metadata defaults remain backward-compatible", () => {
+  const parsed = testing.parseStoredDocument(
+    JSON.stringify({
+      kind: testing.BUILDER_DOCUMENT_KIND,
+      nodes: {
+        ROOT: {
+          hidden: false,
+          isCanvas: true,
+          linkedNodes: {},
+          nodes: [],
+          parent: null,
+          props: {},
+          type: { resolvedName: "div" },
+        },
+      },
+      version: 1,
+    }),
+  );
+
+  assert.equal(parsed.metadata.title, testing.DEFAULT_DOCUMENT_TITLE);
+  assert.equal(parsed.metadata.author, "");
+  assert.equal(typeof parsed.metadata.updatedAt, "string");
+});
+
+test("demo document store can create, select, and persist multiple documents", () => {
+  const initialStore = testing.createDemoDocumentStore();
+  const nextStore = testing.createDemoStoredDocument(initialStore, {
+    title: "Second Draft",
+  });
+  const selectedStore = testing.selectDemoStoredDocument(nextStore, initialStore.activeDocumentId);
+  const serialized = testing.serializeDemoDocumentStore(selectedStore);
+  const parsed = testing.parseDemoDocumentStore(serialized);
+
+  assert.equal(nextStore.documents.length, 2);
+  assert.equal(nextStore.activeDocumentId, nextStore.documents[1].id);
+  assert.equal(parsed.documents[1].metadata.title, "Second Draft");
+  assert.equal(parsed.activeDocumentId, initialStore.activeDocumentId);
+});
+
+test("demo document store can duplicate an existing document", () => {
+  const initialStore = testing.createDemoDocumentStore([
+    testing.createDemoStoredDocumentRecord({
+      id: "doc-1",
+      metadata: {
+        author: "OpenAI",
+        title: "Landing Page",
+        updatedAt: "2026-04-01T12:00:00.000Z",
+      },
+      nodes: { ROOT: { hidden: false, isCanvas: true, linkedNodes: {}, nodes: [], parent: null, props: {}, type: { resolvedName: "div" } } },
+    }),
+  ], "doc-1");
+
+  const duplicatedStore = testing.duplicateDemoStoredDocument(
+    initialStore,
+    "doc-1",
+    new Date("2026-04-01T13:00:00.000Z"),
+  );
+
+  assert.equal(duplicatedStore.documents.length, 2);
+  assert.equal(duplicatedStore.activeDocumentId, duplicatedStore.documents[1].id);
+  assert.equal(duplicatedStore.documents[1].metadata.title, "Landing Page Copy");
+  assert.equal(duplicatedStore.documents[1].metadata.updatedAt, "2026-04-01T13:00:00.000Z");
+  assert.deepEqual(duplicatedStore.documents[1].nodes, duplicatedStore.documents[0].nodes);
+});
+
+test("demo document store can rename a document", () => {
+  const initialStore = testing.createDemoDocumentStore([
+    testing.createDemoStoredDocumentRecord({
+      id: "doc-1",
+      metadata: {
+        author: "OpenAI",
+        title: "Landing Page",
+        updatedAt: "2026-04-01T12:00:00.000Z",
+      },
+      nodes: null,
+    }),
+  ], "doc-1");
+
+  const renamedStore = testing.renameDemoStoredDocument(
+    initialStore,
+    "doc-1",
+    "Pricing Draft",
+    new Date("2026-04-01T13:30:00.000Z"),
+  );
+
+  assert.equal(renamedStore.documents[0].metadata.title, "Pricing Draft");
+  assert.equal(renamedStore.documents[0].metadata.updatedAt, "2026-04-01T13:30:00.000Z");
+});
+
+test("local document repository saves and loads document stores", async () => {
+  const storage = new Map();
+  const repository = testing.createLocalDocumentRepository({
+    storage: {
+      getItem(key) {
+        return storage.get(key) ?? null;
+      },
+      removeItem(key) {
+        storage.delete(key);
+      },
+      setItem(key, value) {
+        storage.set(key, value);
+      },
+    },
+  });
+  const store = testing.createDemoDocumentStore();
+
+  await repository.save(store);
+  const loaded = await repository.load();
+
+  assert.deepEqual(loaded, store);
+});
+
+test("fetch document repository loads and saves through fetch", async () => {
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({ init, url });
+
+    if (init.method === "GET") {
+      return new Response(
+        testing.serializeDemoDocumentStore(testing.createDemoDocumentStore()),
+        { status: 200 },
+      );
+    }
+
+    return new Response(null, { status: 200 });
+  };
+
+  const repository = testing.createFetchDocumentRepository({
+    endpoint: "/api/documents",
+    fetchImpl,
+  });
+
+  await repository.load();
+  await repository.save(testing.createDemoDocumentStore());
+
+  assert.equal(calls[0].url, "/api/documents");
+  assert.equal(calls[0].init.method, "GET");
+  assert.equal(calls[1].init.method, "PUT");
+});
+
+test("demo repository selector resolves local and fetch modes", () => {
+  assert.equal(testing.resolveDemoRepositoryMode(undefined), "local");
+  assert.equal(testing.resolveDemoRepositoryMode("other"), "local");
+  assert.equal(testing.resolveDemoRepositoryMode("fetch"), "fetch");
+});

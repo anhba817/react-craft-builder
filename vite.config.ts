@@ -12,6 +12,7 @@ const libraryEntries = {
   craft: path.resolve(__dirname, "src/craft.ts"),
   plugins: path.resolve(__dirname, "src/plugins.ts"),
   styles: path.resolve(__dirname, "src/styles.ts"),
+  testing: path.resolve(__dirname, "src/testing.ts"),
 } as const;
 
 export default defineConfig(({ mode }) => {

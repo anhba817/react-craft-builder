@@ -4,10 +4,12 @@ import {
   type RegisteredBlock,
 } from "./normalizeBlock";
 import type { BuilderCommand } from "./types";
+import type { StoredDocumentMigration } from "./persistence";
 
 export class BuilderRegistry {
   private blocks = new Map<string, RegisteredBlock>();
   private commands = new Map<string, BuilderCommand>();
+  private migrations = new Map<number, StoredDocumentMigration[]>();
 
   registerBlock<Props extends BlockProps>(block: BlockDefinition<Props>) {
     const normalizedBlock = normalizeBlockDefinition(block);
@@ -28,6 +30,11 @@ export class BuilderRegistry {
     this.commands.set(command.id, command);
   }
 
+  registerMigration(migration: StoredDocumentMigration) {
+    const stageMigrations = this.migrations.get(migration.fromVersion) ?? [];
+    this.migrations.set(migration.fromVersion, [...stageMigrations, migration]);
+  }
+
   getBlock(type: string) {
     return this.blocks.get(type);
   }
@@ -42,5 +49,11 @@ export class BuilderRegistry {
 
   getCommands() {
     return Array.from(this.commands.values());
+  }
+
+  getMigrations() {
+    return Array.from(this.migrations.entries())
+      .sort(([left], [right]) => left - right)
+      .flatMap(([, migrations]) => migrations);
   }
 }

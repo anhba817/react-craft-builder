@@ -1,2 +1,9 @@
 export { textPlugin } from "./plugins/text";
 export { buttonPlugin } from "./plugins/button";
+export { stackPlugin } from "./plugins/stack";
+export { sectionPlugin } from "./plugins/section";
+export { heroPlugin } from "./plugins/hero";
+export { featureGridPlugin } from "./plugins/feature-grid";
+export { imagePlugin } from "./plugins/image";
+export { cardPlugin } from "./plugins/card";
+export { navbarPlugin } from "./plugins/navbar";

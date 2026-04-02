@@ -49,6 +49,7 @@ function createCraftComponent(block: RegisteredBlock): UserComponent {
   CraftComponent.displayName = name;
   CraftComponent.craft = {
     displayName: name,
+    isCanvas: Boolean(block.craft?.isCanvas),
     name: type,
     props: defaultProps,
     defaultProps,

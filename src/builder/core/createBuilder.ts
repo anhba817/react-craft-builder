@@ -22,6 +22,9 @@ export function createBuilder({ plugins = [] }: CreateBuilderOptions = {}): Buil
     registerCommand: (command) => {
       registry.registerCommand(command);
     },
+    registerMigration: (migration) => {
+      registry.registerMigration(migration);
+    },
   };
 
   plugins.forEach((plugin) => {
@@ -53,5 +56,6 @@ export function createBuilder({ plugins = [] }: CreateBuilderOptions = {}): Buil
     getCommand: (id) => registry.getCommand(id),
     getCommands,
     getInsertableBlocks,
+    getMigrations: () => registry.getMigrations(),
   };
 }

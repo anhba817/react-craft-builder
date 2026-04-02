@@ -1,52 +1,14 @@
-import { ROOT_NODE, useEditor } from "@craftjs/core";
+import { useEditor } from "@craftjs/core";
+import type { DragEvent } from "react";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
+import { createBlockNodeTree } from "@/builder/craft/createNodeTree";
+import { getDefaultInsertTarget } from "./dnd/dropTarget";
+import {
+  BUILDER_DND_MIME,
+  serializePaletteDragItem,
+} from "./dnd/payload";
 import { useBuilder } from "./BuilderContext";
-
-type InsertTarget = {
-  index?: number;
-  parentId: string;
-};
-
-function getInsertTarget(selectedId: string | null, query: ReturnType<typeof useEditor>["query"]): InsertTarget {
-  if (selectedId) {
-    const selectedNode = query.node(selectedId).get();
-
-    if (selectedNode.data.isCanvas) {
-      return {
-        parentId: selectedId,
-        index: query.node(selectedId).childNodes().length,
-      };
-    }
-
-    const parentId = selectedNode.data.parent;
-
-    if (parentId && query.node(parentId).isCanvas()) {
-      const siblingIds = query.node(parentId).childNodes();
-      const selectedIndex = siblingIds.indexOf(selectedId);
-
-      return {
-        parentId,
-        index: selectedIndex >= 0 ? selectedIndex + 1 : siblingIds.length,
-      };
-    }
-  }
-
-  const rootChildren = query.node(ROOT_NODE).childNodes();
-  const firstCanvasChild = rootChildren.find((nodeId) => query.node(nodeId).isCanvas());
-
-  if (firstCanvasChild) {
-    return {
-      parentId: firstCanvasChild,
-      index: query.node(firstCanvasChild).childNodes().length,
-    };
-  }
-
-  return {
-    parentId: ROOT_NODE,
-    index: rootChildren.length,
-  };
-}
 
 export function BuilderSidebar() {
   const builder = useBuilder();
@@ -68,6 +30,16 @@ export function BuilderSidebar() {
     }, {});
   }, [insertableBlocks]);
 
+  const handleDragStart =
+    (blockType: string) => (event: DragEvent<HTMLButtonElement>) => {
+      event.dataTransfer.effectAllowed = "copy";
+      event.dataTransfer.setData(
+        BUILDER_DND_MIME,
+        serializePaletteDragItem({ kind: "new-block", blockType }),
+      );
+      event.dataTransfer.setData("text/plain", blockType);
+    };
+
   const handleInsert = (blockType: string) => {
     const block = builder.getBlock(blockType);
 
@@ -75,8 +47,8 @@ export function BuilderSidebar() {
       return;
     }
 
-    const target = getInsertTarget(selectedId, query);
-    const nodeTree = query.parseReactElement(block.createElement(block.defaultProps)).toNodeTree();
+    const target = getDefaultInsertTarget(query, selectedId);
+    const nodeTree = createBlockNodeTree({ block, query });
 
     actions.addNodeTree(nodeTree, target.parentId, target.index);
     actions.selectNode(nodeTree.rootNodeId);
@@ -102,8 +74,10 @@ export function BuilderSidebar() {
               {blocks.map((block) => (
                 <button
                   key={block.type}
-                  className="w-full rounded-lg border bg-background px-3 py-3 text-left transition-colors hover:bg-muted"
+                  className="w-full cursor-grab rounded-lg border bg-background px-3 py-3 text-left transition-colors hover:bg-muted active:cursor-grabbing"
+                  draggable
                   onClick={() => handleInsert(block.type)}
+                  onDragStart={handleDragStart(block.type)}
                   type="button"
                 >
                   <div className="flex items-center justify-between gap-3">

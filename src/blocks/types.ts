@@ -13,6 +13,21 @@ export type JsonValue =
 
 export type BlockProps = Record<string, JsonValue>;
 
+export type BlockComponentProps<Props extends BlockProps = BlockProps> = Props & {
+  children?: ReactNode;
+};
+
+export type BlockTemplateNode = {
+  children?: BlockTemplateNode[];
+  isCanvas?: boolean;
+  props?: BlockProps;
+  type: string;
+};
+
+export type BlockTemplateFactoryContext = {
+  createTemplateNode(node: BlockTemplateNode): BlockTemplateNode;
+};
+
 export type BlockSchema<Props extends BlockProps = BlockProps> = {
   type: string;
   name: string;
@@ -54,8 +69,9 @@ export type BlockDefinition<Props extends BlockProps = BlockProps> = {
   schema: BlockSchema<Props>;
 
   // Rendering
-  component: React.FC<Props>;
+  component: React.ComponentType<BlockComponentProps<Props>>;
   createElement?: (props: Props) => ReactElement;
+  createNodeTree?: (props: Props, context: BlockTemplateFactoryContext) => BlockTemplateNode;
 
   // Editor behavior
   settings?: React.FC; // inspector UI
@@ -63,6 +79,7 @@ export type BlockDefinition<Props extends BlockProps = BlockProps> = {
 
   // Craft.js integration
   craft?: {
+    isCanvas?: boolean;
     rules?: {
       canDrag?: boolean;
       canDrop?: (target: CraftNode) => boolean;
