@@ -2,10 +2,11 @@ export { BuilderClipboardProvider } from "./builder/react/BuilderClipboardProvid
 export { BuilderEditor } from "./builder/react/BuilderEditor";
 export { BuilderHistoryControls } from "./builder/react/BuilderHistoryControls";
 export { BuilderInspector } from "./builder/react/BuilderInspector";
-export { BuilderPersistencePanel } from "./builder/react/BuilderPersistencePanel";
+export { BuilderPersistenceControls } from "./builder/react/BuilderPersistenceControls";
 export { BuilderProvider } from "./builder/react/BuilderProvider";
 export { BuilderSelectionControls } from "./builder/react/BuilderSelectionControls";
 export { BuilderSidebar } from "./builder/react/BuilderSidebar";
 export { GeneratedBlockSettings } from "./builder/react/GeneratedBlockSettings";
 export { useBuilder } from "./builder/react/BuilderContext";
 export { useBuilderClipboard } from "./builder/react/BuilderClipboardContext";
+export { useBuilderDocuments } from "./builder/react/BuilderDocumentsContext";

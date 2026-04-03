@@ -1,5 +1,12 @@
 import { useCallback, useEffect } from "react";
 import { useEditor } from "@craftjs/core";
+import {
+  Clipboard,
+  ClipboardPaste,
+  CopyPlus,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   createClipboardTreeSnapshot,
@@ -119,12 +126,27 @@ export function BuilderSelectionControls() {
   }, [actions, canCopy, canDelete, canPaste, copiedTree, handleCopy, handleDelete, handleDuplicate, handlePaste, query, selectedId]);
 
   return (
-    <div className="flex items-center gap-2">
-      <Button disabled={!canCopy} onClick={handleCopy} size="sm" type="button" variant="outline">Copy</Button>
-      <Button disabled={!canPaste} onClick={handlePaste} size="sm" type="button" variant="outline">Paste</Button>
-      <Button disabled={!canCopy} onClick={handleDuplicate} size="sm" type="button" variant="outline">Duplicate</Button>
-      <Button disabled={!canDelete} onClick={handleDelete} size="sm" type="button" variant="outline">Delete</Button>
-      <Button disabled={copiedTree === null} onClick={clearCopiedTree} size="sm" type="button" variant="outline">Clear Clip</Button>
+    <div className="flex items-center gap-1">
+      <Button className="rounded-2xl border-0 bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-950" disabled={!canCopy} onClick={handleCopy} size="sm" title="Copy" type="button" variant="ghost">
+        <Clipboard className="size-4" />
+        Copy
+      </Button>
+      <Button className="rounded-2xl border-0 bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-950" disabled={!canPaste} onClick={handlePaste} size="sm" title="Paste" type="button" variant="ghost">
+        <ClipboardPaste className="size-4" />
+        Paste
+      </Button>
+      <Button className="rounded-2xl border-0 bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-950" disabled={!canCopy} onClick={handleDuplicate} size="sm" title="Duplicate" type="button" variant="ghost">
+        <CopyPlus className="size-4" />
+        Duplicate
+      </Button>
+      <Button className="rounded-2xl border-0 bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-950" disabled={!canDelete} onClick={handleDelete} size="sm" title="Delete" type="button" variant="ghost">
+        <Trash2 className="size-4" />
+        Delete
+      </Button>
+      <Button className="rounded-2xl border-0 bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-950" disabled={copiedTree === null} onClick={clearCopiedTree} size="sm" title="Clear clipboard" type="button" variant="ghost">
+        <X className="size-4" />
+        Clear
+      </Button>
     </div>
   );
 }

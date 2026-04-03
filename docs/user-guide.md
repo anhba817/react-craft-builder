@@ -7,7 +7,7 @@ This guide shows how to install, compose, and ship an editor with `react-craft-b
 - a plugin-driven block registry
 - Craft.js resolver generation from registered blocks
 - ready-made React shell components for a sidebar, inspector, history controls, and document import/export
-- persistence helpers for local storage, fetch-backed stores, and versioned document envelopes
+- built-in local autosave via `BuilderProvider`, plus repository helpers and versioned document envelopes
 
 ```mermaid
 flowchart LR
@@ -112,7 +112,7 @@ The package does not force an app shell, but the built-in components are designe
 flowchart LR
   S[BuilderSidebar] --> C[Builder canvas]
   C --> I[BuilderInspector]
-  C --> P[BuilderPersistencePanel optional]
+  C --> P[BuilderPersistenceControls optional]
   C --> H[BuilderHistoryControls optional]
   C --> SC[BuilderSelectionControls optional]
 ```
@@ -124,7 +124,7 @@ Typical responsibilities:
 - `BuilderInspector` shows controls and commands for the selected block
 - `BuilderHistoryControls` wires undo and redo buttons plus keyboard shortcuts
 - `BuilderSelectionControls` moves selection up and down the node tree
-- `BuilderPersistencePanel` imports and exports the versioned document envelope
+- `BuilderPersistenceControls` imports and exports the versioned document envelope
 
 ## Choosing plugins
 
@@ -187,33 +187,45 @@ Use custom plugins when you want to:
 There are two related but different persistence concepts:
 
 - the versioned **stored document envelope** used by `serializeStoredDocument` and `parseStoredDocument`
-- the demo-oriented **document store** used by the repository helpers and demo app
+- the built-in **document store** used by `BuilderProvider` autosave and repository helpers
 
 ```mermaid
 flowchart TD
   A[Craft serialized nodes] --> B[serializeStoredDocument]
   B --> C[Stored document envelope JSON]
-  C --> D[BuilderPersistencePanel]
+  C --> D[BuilderPersistenceControls]
 
-  E[Demo document store] --> F[createLocalDocumentRepository]
+  E[Document store] --> F[BuilderProvider default local storage]
   E --> G[createFetchDocumentRepository]
 ```
 
-### Local storage repository
+### Built-in local autosave
 
-Use `createLocalDocumentRepository()` when you want browser-local autosave behavior.
+`BuilderProvider` uses a browser `localStorage` repository by default, so basic autosave works without extra setup.
 
-```ts
-import { createLocalDocumentRepository } from "react-craft-builder/core";
-
-const repository = createLocalDocumentRepository({
-  migrations: builder.getMigrations(),
-});
+```tsx
+<BuilderProvider builder={builder}>
+  <BuilderEditor>{/* ... */}</BuilderEditor>
+</BuilderProvider>
 ```
 
-### Fetch-backed repository
+Customize the built-in local repository when you need a different key or storage implementation.
 
-Use `createFetchDocumentRepository()` when your app persists the demo-style document store to an API.
+```tsx
+<BuilderProvider
+  builder={builder}
+  documentRepositoryOptions={{
+    migrations: builder.getMigrations(),
+    storageKey: "acme.builder.documents",
+  }}
+>
+  <BuilderEditor>{/* ... */}</BuilderEditor>
+</BuilderProvider>
+```
+
+### Custom repository
+
+Pass your own repository when autosave should use an API or a custom storage backend.
 
 ```ts
 import { createFetchDocumentRepository } from "react-craft-builder/core";
@@ -221,6 +233,33 @@ import { createFetchDocumentRepository } from "react-craft-builder/core";
 const repository = createFetchDocumentRepository({
   endpoint: "/api/documents",
 });
+```
+
+```tsx
+<BuilderProvider builder={builder} documentRepository={repository}>
+  <BuilderEditor>{/* ... */}</BuilderEditor>
+</BuilderProvider>
+```
+
+The repository contract is intentionally small:
+
+```ts
+import type {
+  DocumentRepository,
+  DocumentStore,
+} from "react-craft-builder/core";
+
+const repository: DocumentRepository = {
+  async clear() {
+    // remove persisted document store
+  },
+  async load(): Promise<DocumentStore> {
+    // return the current document store
+  },
+  async save(store: DocumentStore) {
+    // persist the full document store
+  },
+};
 ```
 
 The expected API contract is documented in `docs/api/document-repository.md`.
@@ -265,7 +304,7 @@ const parsed = parseStoredDocument(json, {
 - Do not pass a custom `resolver` to `BuilderEditor`; it owns resolver generation from the builder.
 - Do not forget `BuilderProvider`; the shell components read the builder from context.
 - Do not parse stored documents without migrations once you have shipped format changes.
-- Do not assume the fetch repository stores one document envelope; it stores the full demo document store.
+- Do not assume the fetch repository stores one document envelope; it stores the full document store.
 
 ## Next references
 

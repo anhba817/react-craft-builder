@@ -20,7 +20,7 @@ flowchart TD
 - **blocks/plugins** define block schemas, controls, commands, and migrations
 - **craft adapter** turns normalized block definitions into a Craft.js resolver and node trees
 - **react shell** provides the ready-made editor UI around Craft.js
-- **persistence** serializes versioned document envelopes and demo document stores
+- **persistence** serializes versioned document envelopes and builder document stores
 
 ## Package surface
 
@@ -123,20 +123,22 @@ The React layer is intentionally thin and builder-driven.
 ```mermaid
 flowchart TD
   A[BuilderProvider] --> B[BuilderContext]
+  A --> G[BuilderDocumentsContext]
   B --> C[BuilderEditor]
+  G --> C
   B --> D[BuilderSidebar]
   B --> E[BuilderInspector]
-  B --> F[BuilderPersistencePanel]
+  G --> F[BuilderPersistenceControls]
 ```
 
 Key responsibilities:
 
-- `BuilderProvider` injects the builder and clipboard context
-- `BuilderEditor` creates Craft `Editor` and owns resolver injection
+- `BuilderProvider` injects builder, document, and clipboard context and defaults autosave to `localStorage`
+- `BuilderEditor` creates Craft `Editor`, owns resolver injection, and forwards node changes into the active document store
 - `BuilderSidebar` groups insertable blocks by category and handles click or drag insertion
 - `BuilderInspector` reads the current Craft selection and renders block settings plus selection-scoped commands
 - `GeneratedBlockSettings` turns `controls` metadata into a generic inspector form
-- `BuilderPersistencePanel` serializes or parses versioned document envelopes
+- `BuilderPersistenceControls` provides import/export/download actions for the active document from context by default
 
 Implementation notice: `BuilderEditorProps` intentionally omit `resolver`. This prevents the UI shell from drifting away from the current builder registration state.
 
@@ -167,8 +169,8 @@ flowchart TD
   A[Craft SerializedNodes] --> B[StoredDocumentEnvelope]
   B --> C[Import/export file flow]
 
-  D[DemoDocumentStore] --> E[Local/fetch repository flow]
-  E --> F[Demo app multi-document state]
+  D[DocumentStore] --> E[Local/fetch repository flow]
+  E --> F[BuilderProvider multi-document state]
 ```
 
 ### 1. Stored document envelope
@@ -188,17 +190,17 @@ Important rules:
 - parsing applies migrations stage by stage until the current version is reached
 - all migrations from the same `fromVersion` must share the same `toVersion`
 
-### 2. Demo document store
+### 2. Document store
 
-Defined in `src/builder/core/demoDocumentStore.ts`.
+Defined in `src/builder/documents/documentStore.ts`.
 
 Purpose:
 
-- multi-document demo state
+- multi-document builder state
 - active document tracking
-- local or fetch-backed persistence for the demo shell
+- local or fetch-backed persistence for the editor shell
 
-Implementation notice: the local repository also knows how to read a legacy single-document local-storage key and convert it into the demo document store using the stored-document migration pipeline.
+Implementation notice: the local repository also knows how to read legacy demo storage keys and convert an older single-document local-storage payload into the current document store using the stored-document migration pipeline.
 
 ## Migrations
 
@@ -254,7 +256,7 @@ Less stable seams:
 - Keep public exports aligned with `src/index.ts`, `src/core.ts`, `src/craft.ts`, `src/react.ts`, and `src/plugins.ts`.
 - When adding a block, decide early whether it is a leaf, a canvas, or a template-driven multi-node insert.
 - When changing stored document formats, update migrations and every parsing call site together.
-- Remember that the fetch repository persists the full demo store, not a single document envelope.
+- Remember that the fetch repository persists the full document store, not a single document envelope.
 - Avoid leaking internal-only testing helpers into the published docs unless they are intentionally promoted.
 
 ## Suggested reading order for maintainers
@@ -266,7 +268,7 @@ Less stable seams:
 5. `src/builder/craft/createNodeTree.ts`
 6. `src/builder/react/BuilderEditor.tsx`
 7. `src/builder/core/persistence.ts`
-8. `src/builder/core/demoDocumentStore.ts`
+8. `src/builder/documents/documentStore.ts`
 
 ## Related docs
 

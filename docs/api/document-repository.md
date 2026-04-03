@@ -1,11 +1,11 @@
 # Document Repository API
 
 This document describes the backend contract expected by
-`createFetchDocumentRepository()` in `src/builder/core/documentRepository.ts`.
+`createFetchDocumentRepository()` in `src/builder/documents/documentRepository.ts`.
 
 ## Purpose
 
-The fetch repository stores and loads the demo's `DemoDocumentStore` over HTTP.
+The fetch repository stores and loads the builder's `DocumentStore` over HTTP.
 It is intentionally small:
 
 - `GET` loads the current document store
@@ -14,13 +14,13 @@ It is intentionally small:
 
 ## Data Shape
 
-The request and response body is the JSON form of `DemoDocumentStore`.
+The request and response body is the JSON form of `DocumentStore`.
 
 Top-level shape:
 
 ```json
 {
-  "kind": "react-craft-builder-demo-documents",
+  "kind": "react-craft-builder-documents",
   "version": 1,
   "activeDocumentId": "doc-123",
   "documents": [
@@ -61,7 +61,7 @@ Loads the current document store.
 
 Responses:
 
-- `200 OK` with a valid `DemoDocumentStore` JSON body
+- `200 OK` with a valid `DocumentStore` JSON body
 - `404 Not Found` when no saved store exists yet
 
 Notes:
@@ -79,7 +79,7 @@ Request headers:
 
 Request body:
 
-- full `DemoDocumentStore` JSON
+- full `DocumentStore` JSON
 
 Responses:
 
@@ -103,7 +103,7 @@ Responses:
 
 The backend should validate:
 
-- `kind === "react-craft-builder-demo-documents"`
+- `kind === "react-craft-builder-documents"`
 - `version === 1`
 - `documents` is an array
 - `activeDocumentId` points to an existing document id

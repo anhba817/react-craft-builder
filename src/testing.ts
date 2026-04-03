@@ -2,11 +2,7 @@ export { canvasTemplateNode, templateNode } from "./blocks/templateNodes";
 export {
   createFetchDocumentRepository,
   createLocalDocumentRepository,
-} from "./builder/core/documentRepository";
-export {
-  createDemoDocumentRepository,
-  resolveDemoRepositoryMode,
-} from "./builder/core/demoRepository";
+} from "./builder/documents/documentRepository";
 export { getHistoryCommand } from "./builder/react/historyShortcuts";
 export { getSelectionCommand } from "./builder/react/selectionShortcuts";
 export { migrateLegacyImageNodes } from "./blocks/content/image/imageMigration";
@@ -26,21 +22,23 @@ export {
   serializeStoredDocument,
 } from "./builder/core/persistence";
 export {
-  convertStoredDocumentToDemoStore,
-  createDemoDocumentStore,
-  createDemoStoredDocument,
-  createDemoStoredDocumentRecord,
-  duplicateDemoStoredDocument,
-  deleteDemoStoredDocument,
-  DEMO_DOCUMENTS_KIND,
-  DEMO_DOCUMENTS_STORAGE_KEY,
-  LEGACY_DEMO_DOCUMENT_STORAGE_KEY,
-  parseDemoDocumentStore,
-  renameDemoStoredDocument,
-  selectDemoStoredDocument,
-  serializeDemoDocumentStore,
-  upsertDemoStoredDocument,
-} from "./builder/core/demoDocumentStore";
+  BUILDER_DOCUMENTS_KIND,
+  BUILDER_DOCUMENTS_STORAGE_KEY,
+  convertStoredDocumentToDocumentStore,
+  createDocumentStore,
+  createStoredDocument,
+  createStoredDocumentRecord,
+  deleteStoredDocument,
+  duplicateStoredDocument,
+  LEGACY_BUILDER_DOCUMENTS_KIND,
+  LEGACY_BUILDER_DOCUMENT_STORAGE_KEY,
+  LEGACY_BUILDER_DOCUMENTS_STORAGE_KEY,
+  parseDocumentStore,
+  renameStoredDocument,
+  selectStoredDocument,
+  serializeDocumentStore,
+  upsertStoredDocument,
+} from "./builder/documents/documentStore";
 export { createBuilder } from "./builder/core/createBuilder";
 export {
   BUILDER_DND_MIME,

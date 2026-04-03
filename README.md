@@ -2,6 +2,12 @@
 
 A plugin-oriented React builder built on top of Craft.js.
 
+## Persistence Defaults
+
+- `BuilderProvider` autosaves to browser `localStorage` by default.
+- You can override the built-in local repository with `documentRepositoryOptions`.
+- You can replace it entirely by passing a custom `documentRepository`.
+
 ## Package Surface
 
 - `react-craft-builder`

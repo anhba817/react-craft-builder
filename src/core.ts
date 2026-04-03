@@ -2,11 +2,36 @@ export { createBuilder } from "./builder/core/createBuilder";
 export {
   createFetchDocumentRepository,
   createLocalDocumentRepository,
-} from "./builder/core/documentRepository";
+} from "./builder/documents/documentRepository";
 export type {
   DocumentRepository,
+  FetchDocumentRepositoryOptions,
+  LocalDocumentRepositoryOptions,
   StorageLike,
-} from "./builder/core/documentRepository";
+} from "./builder/documents/documentRepository";
+export {
+  BUILDER_DOCUMENTS_KIND,
+  BUILDER_DOCUMENTS_STORAGE_KEY,
+  BUILDER_DOCUMENTS_VERSION,
+  LEGACY_BUILDER_DOCUMENT_STORAGE_KEY,
+  LEGACY_BUILDER_DOCUMENTS_KIND,
+  LEGACY_BUILDER_DOCUMENTS_STORAGE_KEY,
+  convertStoredDocumentToDocumentStore,
+  createDocumentStore,
+  createStoredDocument,
+  createStoredDocumentRecord,
+  deleteStoredDocument,
+  duplicateStoredDocument,
+  parseDocumentStore,
+  renameStoredDocument,
+  selectStoredDocument,
+  serializeDocumentStore,
+  upsertStoredDocument,
+} from "./builder/documents/documentStore";
+export type {
+  DocumentStore,
+  StoredDocumentRecord,
+} from "./builder/documents/documentStore";
 export {
   BUILDER_DOCUMENT_KIND,
   BUILDER_DOCUMENT_VERSION,

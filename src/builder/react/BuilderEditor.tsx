@@ -9,6 +9,7 @@ import {
 } from "./dnd/dropTarget";
 import { BUILDER_DND_MIME, parsePaletteDragItem } from "./dnd/payload";
 import { useBuilder } from "./BuilderContext";
+import { useBuilderDocuments } from "./BuilderDocumentsContext";
 
 export type BuilderEditorProps = Omit<ComponentProps<typeof Editor>, "resolver">;
 
@@ -220,8 +221,8 @@ function BuilderEditorCanvas({ children }: PropsWithChildren) {
           <div
             className={
               dropTarget.isValid
-                ? "pointer-events-none absolute rounded-2xl border-2 border-dashed border-primary/50 bg-primary/5"
-                : "pointer-events-none absolute rounded-2xl border-2 border-dashed border-destructive/60 bg-destructive/10"
+                ? "pointer-events-none absolute rounded-[28px] border-2 border-dashed border-blue-400/70 bg-blue-500/10 shadow-[0_0_0_1px_rgba(96,165,250,0.12)]"
+                : "pointer-events-none absolute rounded-[28px] border-2 border-dashed border-rose-400/70 bg-rose-500/10 shadow-[0_0_0_1px_rgba(251,113,133,0.12)]"
             }
             style={{
               height: dropTarget.indicator.canvasRect.height,
@@ -233,8 +234,8 @@ function BuilderEditorCanvas({ children }: PropsWithChildren) {
           <div
             className={
               dropTarget.isValid
-                ? "pointer-events-none absolute rounded-full bg-primary shadow-sm"
-                : "pointer-events-none absolute rounded-full bg-destructive shadow-sm"
+                ? "pointer-events-none absolute rounded-full bg-linear-to-r from-blue-500 via-indigo-500 to-violet-500 shadow-[0_6px_16px_rgba(79,70,229,0.35)]"
+                : "pointer-events-none absolute rounded-full bg-rose-500 shadow-[0_6px_16px_rgba(244,63,94,0.28)]"
             }
             style={{
               height: dropTarget.indicator.lineRect.height,
@@ -243,12 +244,25 @@ function BuilderEditorCanvas({ children }: PropsWithChildren) {
               width: dropTarget.indicator.lineRect.width,
             }}
           />
+          <div
+            className={
+              dropTarget.isValid
+                ? "pointer-events-none absolute rounded-full border border-blue-200/70 bg-white/95 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.24em] text-blue-600 shadow-[0_10px_30px_rgba(59,130,246,0.18)]"
+                : "pointer-events-none absolute rounded-full border border-rose-200/70 bg-white/95 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.24em] text-rose-500 shadow-[0_10px_30px_rgba(244,63,94,0.16)]"
+            }
+            style={{
+              left: dropTarget.indicator.canvasRect.left + 16,
+              top: Math.max(dropTarget.indicator.canvasRect.top + 16, 0),
+            }}
+          >
+            {dropTarget.isValid ? "Drop to add" : "Invalid target"}
+          </div>
           {!dropTarget.isValid && dropTarget.reason ? (
             <div
-              className="pointer-events-none absolute rounded-md bg-destructive px-2 py-1 text-xs text-destructive-foreground shadow-sm"
+              className="pointer-events-none absolute rounded-2xl border border-rose-200/70 bg-white/95 px-3 py-2 text-xs text-rose-500 shadow-[0_10px_30px_rgba(244,63,94,0.16)]"
               style={{
                 left: dropTarget.indicator.canvasRect.left + 12,
-                top: Math.max(dropTarget.indicator.canvasRect.top + 12, 0),
+                top: Math.max(dropTarget.indicator.canvasRect.top + 48, 0),
               }}
             >
               {dropTarget.reason}
@@ -262,10 +276,22 @@ function BuilderEditorCanvas({ children }: PropsWithChildren) {
 
 export function BuilderEditor({ children, ...props }: BuilderEditorProps) {
   const builder = useBuilder();
+  const { isLoaded, updateActiveDocumentNodes } = useBuilderDocuments();
   const resolver = useMemo(() => createCraftResolver(builder), [builder]);
+  const handleNodesChange = props.onNodesChange;
 
   return (
-    <Editor resolver={resolver} {...props}>
+    <Editor
+      {...props}
+      onNodesChange={(query) => {
+        if (isLoaded) {
+          updateActiveDocumentNodes(query.getSerializedNodes());
+        }
+
+        handleNodesChange?.(query);
+      }}
+      resolver={resolver}
+    >
       <BuilderEditorCanvas>{children}</BuilderEditorCanvas>
     </Editor>
   );

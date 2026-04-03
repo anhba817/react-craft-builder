@@ -1,13 +1,14 @@
-import type { StoredDocumentMigration } from "./persistence";
+import type { StoredDocumentMigration } from "@/builder/core/persistence";
 import {
-  convertStoredDocumentToDemoStore,
-  createDemoDocumentStore,
-  type DemoDocumentStore,
-  DEMO_DOCUMENTS_STORAGE_KEY,
-  LEGACY_DEMO_DOCUMENT_STORAGE_KEY,
-  parseDemoDocumentStore,
-  serializeDemoDocumentStore,
-} from "./demoDocumentStore";
+  BUILDER_DOCUMENTS_STORAGE_KEY,
+  convertStoredDocumentToDocumentStore,
+  createDocumentStore,
+  LEGACY_BUILDER_DOCUMENT_STORAGE_KEY,
+  LEGACY_BUILDER_DOCUMENTS_STORAGE_KEY,
+  type DocumentStore,
+  parseDocumentStore,
+  serializeDocumentStore,
+} from "./documentStore";
 
 export type StorageLike = {
   getItem(key: string): string | null;
@@ -17,12 +18,13 @@ export type StorageLike = {
 
 export type DocumentRepository = {
   clear(): Promise<void>;
-  load(): Promise<DemoDocumentStore>;
-  save(store: DemoDocumentStore): Promise<void>;
+  load(): Promise<DocumentStore>;
+  save(store: DocumentStore): Promise<void>;
 };
 
 export type LocalDocumentRepositoryOptions = {
   fallbackStorageKey?: string;
+  fallbackStoreStorageKeys?: string[];
   migrations?: StoredDocumentMigration[];
   storage?: StorageLike;
   storageKey?: string;
@@ -34,40 +36,44 @@ export type FetchDocumentRepositoryOptions = {
 };
 
 export function createLocalDocumentRepository({
-  fallbackStorageKey = LEGACY_DEMO_DOCUMENT_STORAGE_KEY,
+  fallbackStorageKey = LEGACY_BUILDER_DOCUMENT_STORAGE_KEY,
+  fallbackStoreStorageKeys = [LEGACY_BUILDER_DOCUMENTS_STORAGE_KEY],
   migrations = [],
   storage,
-  storageKey = DEMO_DOCUMENTS_STORAGE_KEY,
+  storageKey = BUILDER_DOCUMENTS_STORAGE_KEY,
 }: LocalDocumentRepositoryOptions = {}): DocumentRepository {
   const resolvedStorage =
     storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+  const allStoreKeys = Array.from(new Set([storageKey, ...fallbackStoreStorageKeys]));
 
   return {
     async clear() {
-      resolvedStorage?.removeItem(storageKey);
+      allStoreKeys.forEach((key) => resolvedStorage?.removeItem(key));
       resolvedStorage?.removeItem(fallbackStorageKey);
     },
     async load() {
       if (!resolvedStorage) {
-        return createDemoDocumentStore();
+        return createDocumentStore();
       }
 
-      const storeValue = resolvedStorage.getItem(storageKey);
+      for (const key of allStoreKeys) {
+        const storeValue = resolvedStorage.getItem(key);
 
-      if (storeValue) {
-        return parseDemoDocumentStore(storeValue);
+        if (storeValue) {
+          return parseDocumentStore(storeValue);
+        }
       }
 
       const legacyValue = resolvedStorage.getItem(fallbackStorageKey);
 
       if (!legacyValue) {
-        return createDemoDocumentStore();
+        return createDocumentStore();
       }
 
-      return convertStoredDocumentToDemoStore(legacyValue, { migrations });
+      return convertStoredDocumentToDocumentStore(legacyValue, { migrations });
     },
     async save(store) {
-      resolvedStorage?.setItem(storageKey, serializeDemoDocumentStore(store));
+      resolvedStorage?.setItem(storageKey, serializeDocumentStore(store));
     },
   };
 }
@@ -84,18 +90,18 @@ export function createFetchDocumentRepository({
       const response = await fetchImpl(endpoint, { method: "GET" });
 
       if (response.status === 404) {
-        return createDemoDocumentStore();
+        return createDocumentStore();
       }
 
       if (!response.ok) {
         throw new Error(`Failed to load documents: ${String(response.status)}`);
       }
 
-      return parseDemoDocumentStore(await response.text());
+      return parseDocumentStore(await response.text());
     },
     async save(store) {
       const response = await fetchImpl(endpoint, {
-        body: serializeDemoDocumentStore(store),
+        body: serializeDocumentStore(store),
         headers: {
           "content-type": "application/json",
         },

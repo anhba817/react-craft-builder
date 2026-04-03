@@ -4,27 +4,29 @@ import {
   parseStoredDocument,
   type ParseStoredDocumentOptions,
   type StoredDocumentMetadata,
-} from "./persistence";
+} from "@/builder/core/persistence";
 
-export const DEMO_DOCUMENTS_KIND = "react-craft-builder-demo-documents";
-export const DEMO_DOCUMENTS_VERSION = 1;
-export const DEMO_DOCUMENTS_STORAGE_KEY = "react-craft-builder.demo.documents";
-export const LEGACY_DEMO_DOCUMENT_STORAGE_KEY = "react-craft-builder.demo.document";
+export const BUILDER_DOCUMENTS_KIND = "react-craft-builder-documents";
+export const LEGACY_BUILDER_DOCUMENTS_KIND = "react-craft-builder-demo-documents";
+export const BUILDER_DOCUMENTS_VERSION = 1;
+export const BUILDER_DOCUMENTS_STORAGE_KEY = "react-craft-builder.documents";
+export const LEGACY_BUILDER_DOCUMENTS_STORAGE_KEY = "react-craft-builder.demo.documents";
+export const LEGACY_BUILDER_DOCUMENT_STORAGE_KEY = "react-craft-builder.demo.document";
 
-export type DemoStoredDocumentRecord = {
+export type StoredDocumentRecord = {
   id: string;
   metadata: StoredDocumentMetadata;
   nodes: SerializedNodes | null;
 };
 
-export type DemoDocumentStore = {
+export type DocumentStore = {
   activeDocumentId: string;
-  documents: DemoStoredDocumentRecord[];
-  kind: typeof DEMO_DOCUMENTS_KIND;
+  documents: StoredDocumentRecord[];
+  kind: typeof BUILDER_DOCUMENTS_KIND;
   version: number;
 };
 
-function createDemoDocumentId(date = new Date()) {
+function createDocumentId(date = new Date()) {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
@@ -32,9 +34,9 @@ function createDemoDocumentId(date = new Date()) {
   return `doc-${date.getTime()}`;
 }
 
-export function createDemoStoredDocumentRecord(
+export function createStoredDocumentRecord(
   {
-    id = createDemoDocumentId(),
+    id = createDocumentId(),
     metadata,
     nodes = null,
   }: {
@@ -43,7 +45,7 @@ export function createDemoStoredDocumentRecord(
     nodes?: SerializedNodes | null;
   } = {},
   date = new Date(),
-): DemoStoredDocumentRecord {
+): StoredDocumentRecord {
   return {
     id,
     metadata: createStoredDocumentMetadata(metadata, date),
@@ -51,11 +53,11 @@ export function createDemoStoredDocumentRecord(
   };
 }
 
-export function createDemoDocumentStore(
-  documents: DemoStoredDocumentRecord[] = [createDemoStoredDocumentRecord()],
+export function createDocumentStore(
+  documents: StoredDocumentRecord[] = [createStoredDocumentRecord()],
   activeDocumentId = documents[0]?.id,
-): DemoDocumentStore {
-  const nextDocuments = documents.length ? documents : [createDemoStoredDocumentRecord()];
+): DocumentStore {
+  const nextDocuments = documents.length ? documents : [createStoredDocumentRecord()];
   const nextActiveDocumentId =
     activeDocumentId && nextDocuments.some((document) => document.id === activeDocumentId)
       ? activeDocumentId
@@ -64,62 +66,65 @@ export function createDemoDocumentStore(
   return {
     activeDocumentId: nextActiveDocumentId,
     documents: nextDocuments,
-    kind: DEMO_DOCUMENTS_KIND,
-    version: DEMO_DOCUMENTS_VERSION,
+    kind: BUILDER_DOCUMENTS_KIND,
+    version: BUILDER_DOCUMENTS_VERSION,
   };
 }
 
-export function serializeDemoDocumentStore(store: DemoDocumentStore): string {
+export function serializeDocumentStore(store: DocumentStore): string {
   return JSON.stringify(store, null, 2);
 }
 
-export function parseDemoDocumentStore(input: string): DemoDocumentStore {
-  const parsed = JSON.parse(input) as Partial<DemoDocumentStore> | null;
+export function parseDocumentStore(input: string): DocumentStore {
+  const parsed = JSON.parse(input) as Partial<DocumentStore> | null;
 
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("Demo document store must be a JSON object.");
+    throw new Error("Document store must be a JSON object.");
   }
 
-  if (parsed.kind !== DEMO_DOCUMENTS_KIND) {
-    throw new Error("Demo document store kind is invalid.");
+  if (
+    parsed.kind !== BUILDER_DOCUMENTS_KIND
+    && parsed.kind !== LEGACY_BUILDER_DOCUMENTS_KIND
+  ) {
+    throw new Error("Document store kind is invalid.");
   }
 
-  if (parsed.version !== DEMO_DOCUMENTS_VERSION) {
-    throw new Error(`Unsupported demo document store version: ${String(parsed.version)}.`);
+  if (parsed.version !== BUILDER_DOCUMENTS_VERSION) {
+    throw new Error(`Unsupported document store version: ${String(parsed.version)}.`);
   }
 
   if (!Array.isArray(parsed.documents)) {
-    throw new Error("Demo document list is invalid.");
+    throw new Error("Document list is invalid.");
   }
 
   const documents = parsed.documents.map((document) =>
-    createDemoStoredDocumentRecord({
+    createStoredDocumentRecord({
       id: document.id,
       metadata: document.metadata,
       nodes: document.nodes ?? null,
     }),
   );
 
-  return createDemoDocumentStore(documents, parsed.activeDocumentId);
+  return createDocumentStore(documents, parsed.activeDocumentId);
 }
 
-export function convertStoredDocumentToDemoStore(
+export function convertStoredDocumentToDocumentStore(
   input: string,
   options: ParseStoredDocumentOptions = {},
-): DemoDocumentStore {
+): DocumentStore {
   const parsed = parseStoredDocument(input, options);
-  const document = createDemoStoredDocumentRecord({
+  const document = createStoredDocumentRecord({
     metadata: parsed.metadata,
     nodes: parsed.nodes,
   });
 
-  return createDemoDocumentStore([document], document.id);
+  return createDocumentStore([document], document.id);
 }
 
-export function upsertDemoStoredDocument(
-  store: DemoDocumentStore,
-  document: DemoStoredDocumentRecord,
-): DemoDocumentStore {
+export function upsertStoredDocument(
+  store: DocumentStore,
+  document: StoredDocumentRecord,
+): DocumentStore {
   const existingIndex = store.documents.findIndex((item) => item.id === document.id);
   const nextDocuments = [...store.documents];
 
@@ -129,29 +134,29 @@ export function upsertDemoStoredDocument(
     nextDocuments.push(document);
   }
 
-  return createDemoDocumentStore(nextDocuments, document.id);
+  return createDocumentStore(nextDocuments, document.id);
 }
 
-export function createDemoStoredDocument(
-  store: DemoDocumentStore,
+export function createStoredDocument(
+  store: DocumentStore,
   metadata: Partial<StoredDocumentMetadata> = {},
-): DemoDocumentStore {
-  const document = createDemoStoredDocumentRecord({ metadata });
-  return createDemoDocumentStore([...store.documents, document], document.id);
+): DocumentStore {
+  const document = createStoredDocumentRecord({ metadata });
+  return createDocumentStore([...store.documents, document], document.id);
 }
 
-export function duplicateDemoStoredDocument(
-  store: DemoDocumentStore,
+export function duplicateStoredDocument(
+  store: DocumentStore,
   documentId: string,
   date = new Date(),
-): DemoDocumentStore {
+): DocumentStore {
   const sourceDocument = store.documents.find((document) => document.id === documentId);
 
   if (!sourceDocument) {
     return store;
   }
 
-  const duplicatedDocument = createDemoStoredDocumentRecord(
+  const duplicatedDocument = createStoredDocumentRecord(
     {
       metadata: {
         ...sourceDocument.metadata,
@@ -163,22 +168,22 @@ export function duplicateDemoStoredDocument(
     date,
   );
 
-  return createDemoDocumentStore([...store.documents, duplicatedDocument], duplicatedDocument.id);
+  return createDocumentStore([...store.documents, duplicatedDocument], duplicatedDocument.id);
 }
 
-export function renameDemoStoredDocument(
-  store: DemoDocumentStore,
+export function renameStoredDocument(
+  store: DocumentStore,
   documentId: string,
   title: string,
   date = new Date(),
-): DemoDocumentStore {
+): DocumentStore {
   const nextTitle = title.trim();
 
   if (!nextTitle) {
     return store;
   }
 
-  return createDemoDocumentStore(
+  return createDocumentStore(
     store.documents.map((document) =>
       document.id === documentId
         ? {
@@ -195,22 +200,22 @@ export function renameDemoStoredDocument(
   );
 }
 
-export function deleteDemoStoredDocument(store: DemoDocumentStore, documentId: string): DemoDocumentStore {
+export function deleteStoredDocument(store: DocumentStore, documentId: string): DocumentStore {
   const remaining = store.documents.filter((document) => document.id !== documentId);
 
   if (!remaining.length) {
-    return createDemoDocumentStore();
+    return createDocumentStore();
   }
 
   const nextActiveDocumentId =
     store.activeDocumentId === documentId ? remaining[0].id : store.activeDocumentId;
 
-  return createDemoDocumentStore(remaining, nextActiveDocumentId);
+  return createDocumentStore(remaining, nextActiveDocumentId);
 }
 
-export function selectDemoStoredDocument(
-  store: DemoDocumentStore,
+export function selectStoredDocument(
+  store: DocumentStore,
   documentId: string,
-): DemoDocumentStore {
-  return createDemoDocumentStore(store.documents, documentId);
+): DocumentStore {
+  return createDocumentStore(store.documents, documentId);
 }

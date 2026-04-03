@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useEditor } from "@craftjs/core";
+import { Redo2, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getHistoryCommand } from "./historyShortcuts";
 
@@ -32,23 +33,29 @@ export function BuilderHistoryControls() {
   }, [actions.history, canRedo, canUndo]);
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1">
       <Button
+        className="rounded-2xl border-0 bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-950"
         disabled={!canUndo}
         onClick={() => actions.history.undo()}
         size="sm"
+        title="Undo"
         type="button"
-        variant="outline"
+        variant="ghost"
       >
+        <Undo2 className="size-4" />
         Undo
       </Button>
       <Button
+        className="rounded-2xl border-0 bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-950"
         disabled={!canRedo}
         onClick={() => actions.history.redo()}
         size="sm"
+        title="Redo"
         type="button"
-        variant="outline"
+        variant="ghost"
       >
+        <Redo2 className="size-4" />
         Redo
       </Button>
     </div>

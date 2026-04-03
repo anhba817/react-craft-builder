@@ -410,14 +410,14 @@ test("stored document metadata defaults remain backward-compatible", () => {
   assert.equal(typeof parsed.metadata.updatedAt, "string");
 });
 
-test("demo document store can create, select, and persist multiple documents", () => {
-  const initialStore = testing.createDemoDocumentStore();
-  const nextStore = testing.createDemoStoredDocument(initialStore, {
+test("document store can create, select, and persist multiple documents", () => {
+  const initialStore = testing.createDocumentStore();
+  const nextStore = testing.createStoredDocument(initialStore, {
     title: "Second Draft",
   });
-  const selectedStore = testing.selectDemoStoredDocument(nextStore, initialStore.activeDocumentId);
-  const serialized = testing.serializeDemoDocumentStore(selectedStore);
-  const parsed = testing.parseDemoDocumentStore(serialized);
+  const selectedStore = testing.selectStoredDocument(nextStore, initialStore.activeDocumentId);
+  const serialized = testing.serializeDocumentStore(selectedStore);
+  const parsed = testing.parseDocumentStore(serialized);
 
   assert.equal(nextStore.documents.length, 2);
   assert.equal(nextStore.activeDocumentId, nextStore.documents[1].id);
@@ -425,9 +425,9 @@ test("demo document store can create, select, and persist multiple documents", (
   assert.equal(parsed.activeDocumentId, initialStore.activeDocumentId);
 });
 
-test("demo document store can duplicate an existing document", () => {
-  const initialStore = testing.createDemoDocumentStore([
-    testing.createDemoStoredDocumentRecord({
+test("document store can duplicate an existing document", () => {
+  const initialStore = testing.createDocumentStore([
+    testing.createStoredDocumentRecord({
       id: "doc-1",
       metadata: {
         author: "OpenAI",
@@ -438,7 +438,7 @@ test("demo document store can duplicate an existing document", () => {
     }),
   ], "doc-1");
 
-  const duplicatedStore = testing.duplicateDemoStoredDocument(
+  const duplicatedStore = testing.duplicateStoredDocument(
     initialStore,
     "doc-1",
     new Date("2026-04-01T13:00:00.000Z"),
@@ -451,9 +451,9 @@ test("demo document store can duplicate an existing document", () => {
   assert.deepEqual(duplicatedStore.documents[1].nodes, duplicatedStore.documents[0].nodes);
 });
 
-test("demo document store can rename a document", () => {
-  const initialStore = testing.createDemoDocumentStore([
-    testing.createDemoStoredDocumentRecord({
+test("document store can rename a document", () => {
+  const initialStore = testing.createDocumentStore([
+    testing.createStoredDocumentRecord({
       id: "doc-1",
       metadata: {
         author: "OpenAI",
@@ -464,7 +464,7 @@ test("demo document store can rename a document", () => {
     }),
   ], "doc-1");
 
-  const renamedStore = testing.renameDemoStoredDocument(
+  const renamedStore = testing.renameStoredDocument(
     initialStore,
     "doc-1",
     "Pricing Draft",
@@ -490,7 +490,7 @@ test("local document repository saves and loads document stores", async () => {
       },
     },
   });
-  const store = testing.createDemoDocumentStore();
+  const store = testing.createDocumentStore();
 
   await repository.save(store);
   const loaded = await repository.load();
@@ -505,7 +505,7 @@ test("fetch document repository loads and saves through fetch", async () => {
 
     if (init.method === "GET") {
       return new Response(
-        testing.serializeDemoDocumentStore(testing.createDemoDocumentStore()),
+        testing.serializeDocumentStore(testing.createDocumentStore()),
         { status: 200 },
       );
     }
@@ -519,15 +519,40 @@ test("fetch document repository loads and saves through fetch", async () => {
   });
 
   await repository.load();
-  await repository.save(testing.createDemoDocumentStore());
+  await repository.save(testing.createDocumentStore());
 
   assert.equal(calls[0].url, "/api/documents");
   assert.equal(calls[0].init.method, "GET");
   assert.equal(calls[1].init.method, "PUT");
 });
 
-test("demo repository selector resolves local and fetch modes", () => {
-  assert.equal(testing.resolveDemoRepositoryMode(undefined), "local");
-  assert.equal(testing.resolveDemoRepositoryMode("other"), "local");
-  assert.equal(testing.resolveDemoRepositoryMode("fetch"), "fetch");
+test("local document repository reads legacy document-store keys", async () => {
+  const legacyStore = testing.createDocumentStore();
+  const storage = new Map([
+    [
+      testing.LEGACY_BUILDER_DOCUMENTS_STORAGE_KEY,
+      JSON.stringify({
+        ...legacyStore,
+        kind: testing.LEGACY_BUILDER_DOCUMENTS_KIND,
+      }),
+    ],
+  ]);
+  const repository = testing.createLocalDocumentRepository({
+    storage: {
+      getItem(key) {
+        return storage.get(key) ?? null;
+      },
+      removeItem(key) {
+        storage.delete(key);
+      },
+      setItem(key, value) {
+        storage.set(key, value);
+      },
+    },
+  });
+
+  const loaded = await repository.load();
+
+  assert.equal(loaded.kind, testing.BUILDER_DOCUMENTS_KIND);
+  assert.deepEqual(loaded.documents, legacyStore.documents);
 });
