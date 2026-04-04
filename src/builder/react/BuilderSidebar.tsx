@@ -82,7 +82,7 @@ function getBlockIcon(block: BuilderInsertItem) {
   }
 }
 
-export function BuilderSidebar() {
+export function BuilderSidebar({ className }: { className?: string }) {
   const builder = useBuilder();
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<"all" | BuilderInsertItem["category"]>("all");
@@ -154,7 +154,12 @@ export function BuilderSidebar() {
   };
 
   return (
-    <aside className="flex flex-col border-b border-slate-800 bg-[#111827] text-left text-slate-50 xl:h-full xl:flex-row xl:border-r xl:border-b-0">
+    <aside
+      className={cn(
+        "flex h-full flex-col border-b border-slate-800 bg-[#111827] text-left text-slate-50 xl:flex-row xl:border-r xl:border-b-0",
+        className,
+      )}
+    >
       <div className="flex h-16 w-full items-center gap-3 border-b border-slate-800 bg-[#0b1220] px-3 xl:h-auto xl:w-16 xl:flex-col xl:items-center xl:gap-3 xl:border-r xl:border-b-0 xl:px-2 xl:py-4">
         <div className="flex size-9 items-center justify-center rounded-2xl bg-linear-to-br from-[#3b82f6] via-[#6366f1] to-[#8b5cf6] text-sm font-semibold shadow-lg shadow-blue-950/30 xl:size-10">
           RC

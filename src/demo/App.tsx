@@ -1,6 +1,6 @@
 import { Element, Frame } from "@craftjs/core";
-import { MousePointerSquareDashed, RotateCcw, Sparkles } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { Menu, MousePointerSquareDashed, PanelRightOpen, RotateCcw, Sparkles, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button as UiButton } from "@/components/ui/button";
 import { createCraftResolver } from "@/builder/craft/createCraftResolver";
 import { createFetchDocumentRepository } from "@/builder/documents/documentRepository";
@@ -45,6 +45,8 @@ function DemoWorkspace({
   const resolver = useMemo(() => createCraftResolver(builder), [builder]);
   const Text = resolver.Text;
   const Button = resolver.Button;
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isInspectorOpen, setIsInspectorOpen] = useState(false);
   const { activeDocument, hasStoredDocument, isLoaded, resetDocuments } = useBuilderDocuments();
   const documentMetadata = activeDocument.metadata;
 
@@ -52,18 +54,72 @@ function DemoWorkspace({
     void resetDocuments();
   }, [resetDocuments]);
 
+  useEffect(() => {
+    if (!isSidebarOpen && !isInspectorOpen) {
+      return undefined;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsSidebarOpen(false);
+        setIsInspectorOpen(false);
+      }
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isInspectorOpen, isSidebarOpen]);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(min-width: 1280px)");
+
+    const handleChange = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        setIsSidebarOpen(false);
+        setIsInspectorOpen(false);
+      }
+    };
+
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, []);
+
   return (
     <BuilderEditor>
       <div className="grid min-h-svh grid-cols-1 bg-[#e9edf5] text-foreground xl:grid-cols-[23rem_1fr_19rem]">
-        <div className="order-2 xl:order-1">
+        <div className="hidden xl:block">
           <BuilderSidebar />
         </div>
 
-        <main className="order-1 flex min-h-svh min-w-0 flex-col bg-[#f5f7fb] xl:order-2">
+        <main className="flex min-h-svh min-w-0 flex-col bg-[#f5f7fb]">
           <div className="border-b border-black/5 bg-white/80 px-5 py-4 text-left backdrop-blur">
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex items-start gap-4">
+                  <div className="flex items-center gap-2 xl:hidden">
+                    <UiButton
+                      aria-controls="builder-mobile-sidebar"
+                      aria-expanded={isSidebarOpen}
+                      className="size-12 rounded-[20px] border border-slate-200 bg-white text-slate-700 shadow-[0_14px_32px_rgba(15,23,42,0.08)] hover:bg-slate-50 hover:text-slate-950"
+                      onClick={() => {
+                        setIsInspectorOpen(false);
+                        setIsSidebarOpen(true);
+                      }}
+                      size="icon"
+                      type="button"
+                      variant="outline"
+                    >
+                      <Menu className="size-5" />
+                      <span className="sr-only">Open sidebar</span>
+                    </UiButton>
+                  </div>
+
                   <div className="flex size-12 items-center justify-center rounded-[20px] bg-linear-to-br from-[#3b82f6] via-[#6366f1] to-[#8b5cf6] text-sm font-semibold text-white shadow-[0_14px_36px_rgba(79,70,229,0.28)]">
                     RC
                   </div>
@@ -164,10 +220,90 @@ function DemoWorkspace({
           </div>
         </main>
 
-        <div className="order-3 xl:order-3">
+        <div className="hidden xl:block">
           <BuilderInspector />
         </div>
       </div>
+
+      {isSidebarOpen ? (
+        <div className="fixed inset-0 z-50 xl:hidden">
+          <button
+            aria-label="Close sidebar"
+            className="absolute inset-0 bg-slate-950/55 backdrop-blur-sm"
+            onClick={() => setIsSidebarOpen(false)}
+            type="button"
+          />
+
+          <div
+            className="absolute inset-y-0 left-0 w-[min(23rem,calc(100vw-1.25rem))] max-w-full border-r border-slate-800 shadow-[0_28px_60px_rgba(15,23,42,0.38)]"
+            id="builder-mobile-sidebar"
+          >
+            <UiButton
+              className="absolute top-4 right-4 z-10 rounded-2xl border border-slate-700 bg-slate-950/80 text-slate-200 hover:bg-slate-900 hover:text-white"
+              onClick={() => setIsSidebarOpen(false)}
+              size="icon"
+              type="button"
+              variant="outline"
+            >
+              <X className="size-4" />
+              <span className="sr-only">Close sidebar</span>
+            </UiButton>
+
+            <BuilderSidebar className="border-b-0 pr-16" />
+          </div>
+        </div>
+      ) : null}
+
+      {!isInspectorOpen ? (
+        <UiButton
+          aria-controls="builder-mobile-inspector"
+          aria-expanded={isInspectorOpen}
+          className="fixed top-1/2 right-0 z-40 flex h-28 w-10 -translate-y-1/2 rounded-l-[20px] rounded-r-none border border-r-0 border-slate-200 bg-white px-0 py-3 text-slate-700 shadow-[-12px_18px_36px_rgba(15,23,42,0.16)] hover:bg-slate-50 hover:text-slate-950 xl:hidden"
+          onClick={() => {
+            setIsSidebarOpen(false);
+            setIsInspectorOpen(true);
+          }}
+          type="button"
+          variant="outline"
+        >
+          <span className="flex flex-col items-center gap-2">
+            <PanelRightOpen className="size-4" />
+            <span className="text-[10px] font-semibold uppercase tracking-[0.22em] [writing-mode:vertical-rl]">
+              Inspector
+            </span>
+          </span>
+          <span className="sr-only">Open inspector</span>
+        </UiButton>
+      ) : null}
+
+      {isInspectorOpen ? (
+        <div className="fixed inset-0 z-50 xl:hidden">
+          <button
+            aria-label="Close inspector"
+            className="absolute inset-0 bg-slate-950/55 backdrop-blur-sm"
+            onClick={() => setIsInspectorOpen(false)}
+            type="button"
+          />
+
+          <div
+            className="absolute inset-y-0 right-0 w-[min(19rem,calc(100vw-1.25rem))] max-w-full border-l border-slate-800 shadow-[-28px_0_60px_rgba(15,23,42,0.38)]"
+            id="builder-mobile-inspector"
+          >
+            <UiButton
+              className="absolute top-4 right-4 z-10 rounded-2xl border border-slate-700 bg-slate-950/80 text-slate-200 hover:bg-slate-900 hover:text-white"
+              onClick={() => setIsInspectorOpen(false)}
+              size="icon"
+              type="button"
+              variant="outline"
+            >
+              <X className="size-4" />
+              <span className="sr-only">Close inspector</span>
+            </UiButton>
+
+            <BuilderInspector className="border-t-0 pr-16" />
+          </div>
+        </div>
+      ) : null}
     </BuilderEditor>
   );
 }

@@ -3,6 +3,7 @@ import { Braces, Command, Layers3, ScanSearch, Sparkles } from "lucide-react";
 import { useMemo } from "react";
 import type { BlockProps } from "@/blocks/types";
 import type { BuilderCommand } from "@/builder/core/types";
+import { cn } from "@/lib/utils";
 import { useBuilder } from "./BuilderContext";
 import { GeneratedBlockSettings } from "./GeneratedBlockSettings";
 
@@ -14,7 +15,7 @@ function getSelectedBlockType(type: string | React.ElementType, fallbackName: st
   return fallbackName;
 }
 
-export function BuilderInspector() {
+export function BuilderInspector({ className }: { className?: string }) {
   const builder = useBuilder();
   const { actions, query, selectedId, selectedNode } = useEditor((state) => {
     const currentSelectedId = Array.from(state.events.selected).at(-1) ?? null;
@@ -61,7 +62,12 @@ export function BuilderInspector() {
   };
 
   return (
-    <aside className="flex w-full flex-col border-t border-slate-800 bg-[#111827] text-left text-slate-50 xl:h-full xl:w-[19rem] xl:border-l xl:border-t-0">
+    <aside
+      className={cn(
+        "flex h-full w-full flex-col border-t border-slate-800 bg-[#111827] text-left text-slate-50 xl:w-[19rem] xl:border-l xl:border-t-0",
+        className,
+      )}
+    >
       <div className="border-b border-slate-800 px-4 py-4">
         <div className="text-[11px] font-medium uppercase tracking-[0.28em] text-slate-500">
           Inspector
