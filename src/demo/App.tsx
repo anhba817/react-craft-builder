@@ -1,5 +1,5 @@
 import { Element, Frame } from "@craftjs/core";
-import { Menu, MousePointerSquareDashed, PanelRightOpen, RotateCcw, Sparkles, X } from "lucide-react";
+import { MousePointerSquareDashed, PanelLeftOpen, PanelRightOpen, RotateCcw, Sparkles, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button as UiButton } from "@/components/ui/button";
 import { createCraftResolver } from "@/builder/craft/createCraftResolver";
@@ -102,24 +102,6 @@ function DemoWorkspace({
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex items-start gap-4">
-                  <div className="flex items-center gap-2 xl:hidden">
-                    <UiButton
-                      aria-controls="builder-mobile-sidebar"
-                      aria-expanded={isSidebarOpen}
-                      className="size-12 rounded-[20px] border border-slate-200 bg-white text-slate-700 shadow-[0_14px_32px_rgba(15,23,42,0.08)] hover:bg-slate-50 hover:text-slate-950"
-                      onClick={() => {
-                        setIsInspectorOpen(false);
-                        setIsSidebarOpen(true);
-                      }}
-                      size="icon"
-                      type="button"
-                      variant="outline"
-                    >
-                      <Menu className="size-5" />
-                      <span className="sr-only">Open sidebar</span>
-                    </UiButton>
-                  </div>
-
                   <div className="flex size-12 items-center justify-center rounded-[20px] bg-linear-to-br from-[#3b82f6] via-[#6366f1] to-[#8b5cf6] text-sm font-semibold text-white shadow-[0_14px_36px_rgba(79,70,229,0.28)]">
                     RC
                   </div>
@@ -235,7 +217,7 @@ function DemoWorkspace({
           />
 
           <div
-            className="absolute inset-y-0 left-0 w-[min(23rem,calc(100vw-1.25rem))] max-w-full border-r border-slate-800 shadow-[0_28px_60px_rgba(15,23,42,0.38)]"
+            className="absolute inset-y-0 left-0 w-[min(16rem,calc(100vw-1.25rem))] max-w-full border-r border-slate-800 shadow-[0_28px_60px_rgba(15,23,42,0.38)]"
             id="builder-mobile-sidebar"
           >
             <UiButton
@@ -252,6 +234,28 @@ function DemoWorkspace({
             <BuilderSidebar className="border-b-0 pr-16" />
           </div>
         </div>
+      ) : null}
+
+      {!isSidebarOpen ? (
+        <UiButton
+          aria-controls="builder-mobile-sidebar"
+          aria-expanded={isSidebarOpen}
+          className="fixed top-1/2 left-0 z-40 flex h-28 w-10 -translate-y-1/2 rounded-r-[20px] rounded-l-none border border-l-0 border-slate-200 bg-white px-0 py-3 text-slate-700 shadow-[12px_18px_36px_rgba(15,23,42,0.16)] hover:bg-slate-50 hover:text-slate-950 xl:hidden"
+          onClick={() => {
+            setIsInspectorOpen(false);
+            setIsSidebarOpen(true);
+          }}
+          type="button"
+          variant="outline"
+        >
+          <span className="flex flex-col items-center gap-2">
+            <PanelLeftOpen className="size-4" />
+            <span className="text-[10px] font-semibold uppercase tracking-[0.22em] [writing-mode:vertical-rl]">
+              Sidebar
+            </span>
+          </span>
+          <span className="sr-only">Open sidebar</span>
+        </UiButton>
       ) : null}
 
       {!isInspectorOpen ? (

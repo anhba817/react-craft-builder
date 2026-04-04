@@ -16,10 +16,15 @@ export type BuilderEditorProps = Omit<ComponentProps<typeof Editor>, "resolver">
 type PaletteDropState = ResolvedPaletteDropTarget & {
   isValid: boolean;
   reason?: string;
+  targetLabel: string;
 };
 
 function getBlockTypeFromNode(node: CraftNode) {
   return typeof node.data.type === "string" ? node.data.type : node.data.name;
+}
+
+function getDropTargetLabel(node: CraftNode) {
+  return node.data.displayName || getBlockTypeFromNode(node) || "Canvas";
 }
 
 function validatePaletteDropTarget({
@@ -117,12 +122,14 @@ function BuilderEditorCanvas({ children }: PropsWithChildren) {
     }
 
     const nextTarget = resolvePaletteDropTarget({
+      clientX: event.clientX,
       clientY: event.clientY,
       containerRect,
       query,
       selectedId,
       targetElement: event.target instanceof HTMLElement ? event.target : null,
     });
+    const targetNode = query.node(nextTarget.parentId).get();
 
     const nodeTree = createBlockNodeTree({ block, builder, query });
     const validation = validatePaletteDropTarget({
@@ -138,6 +145,7 @@ function BuilderEditorCanvas({ children }: PropsWithChildren) {
       ...nextTarget,
       isValid: validation.isValid,
       reason: validation.reason,
+      targetLabel: getDropTargetLabel(targetNode),
     });
   };
 
@@ -174,6 +182,7 @@ function BuilderEditorCanvas({ children }: PropsWithChildren) {
     const containerRect = containerRef.current?.getBoundingClientRect();
     const target = containerRect
       ? resolvePaletteDropTarget({
+          clientX: event.clientX,
           clientY: event.clientY,
           containerRect,
           query,
@@ -234,13 +243,26 @@ function BuilderEditorCanvas({ children }: PropsWithChildren) {
           <div
             className={
               dropTarget.isValid
+                ? "pointer-events-none absolute rounded-[24px] border border-blue-300/60 bg-blue-400/12 shadow-[0_16px_32px_rgba(59,130,246,0.12)]"
+                : "pointer-events-none absolute rounded-[24px] border border-rose-300/60 bg-rose-400/12 shadow-[0_16px_32px_rgba(244,63,94,0.10)]"
+            }
+            style={{
+              height: dropTarget.indicator.slotRect.height,
+              left: dropTarget.indicator.slotRect.left,
+              top: dropTarget.indicator.slotRect.top,
+              width: dropTarget.indicator.slotRect.width,
+            }}
+          />
+          <div
+            className={
+              dropTarget.isValid
                 ? "pointer-events-none absolute rounded-full bg-linear-to-r from-blue-500 via-indigo-500 to-violet-500 shadow-[0_6px_16px_rgba(79,70,229,0.35)]"
                 : "pointer-events-none absolute rounded-full bg-rose-500 shadow-[0_6px_16px_rgba(244,63,94,0.28)]"
             }
             style={{
               height: dropTarget.indicator.lineRect.height,
               left: dropTarget.indicator.lineRect.left,
-              top: dropTarget.indicator.lineRect.top - 1,
+              top: dropTarget.indicator.lineRect.top - (dropTarget.axis === "vertical" ? 1 : 0),
               width: dropTarget.indicator.lineRect.width,
             }}
           />
@@ -255,7 +277,9 @@ function BuilderEditorCanvas({ children }: PropsWithChildren) {
               top: Math.max(dropTarget.indicator.canvasRect.top + 16, 0),
             }}
           >
-            {dropTarget.isValid ? "Drop to add" : "Invalid target"}
+            {dropTarget.isValid
+              ? `Drop into ${dropTarget.targetLabel}`
+              : `Invalid target: ${dropTarget.targetLabel}`}
           </div>
           {!dropTarget.isValid && dropTarget.reason ? (
             <div

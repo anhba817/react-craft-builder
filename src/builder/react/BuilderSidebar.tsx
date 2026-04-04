@@ -277,7 +277,7 @@ export function BuilderSidebar({ className }: { className?: string }) {
                       <div className="text-[11px] font-medium uppercase tracking-[0.28em] text-slate-500">
                         {categoryMeta[category].eyebrow}
                       </div>
-                      <p className="mt-1 text-sm text-slate-400">{categoryMeta[category].hint}</p>
+                      <p className="mt-1 hidden text-sm text-slate-400 xl:block">{categoryMeta[category].hint}</p>
                     </div>
                   </div>
 
@@ -294,15 +294,15 @@ export function BuilderSidebar({ className }: { className?: string }) {
                       return (
                         <button
                           key={block.type}
-                          className="group w-full cursor-grab rounded-[26px] border border-slate-800 bg-slate-900/80 px-3.5 py-3.5 text-left transition hover:border-slate-600 hover:bg-slate-900 active:cursor-grabbing"
+                          className="group flex w-full cursor-grab items-center gap-3 rounded-[20px] border border-slate-800 bg-slate-900/80 px-3 py-2.5 text-left transition hover:border-slate-600 hover:bg-slate-900 active:cursor-grabbing xl:block xl:rounded-[26px] xl:px-3.5 xl:py-3.5"
                           draggable
                           onDragStart={handleDragStart(block.type)}
                           title="Drag onto the canvas to insert"
                           type="button"
                         >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex min-w-0 gap-3">
-                              <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-2xl border border-slate-700 bg-slate-800 text-slate-200 transition group-hover:border-slate-500 group-hover:text-white">
+                          <div className="flex min-w-0 flex-1 items-center justify-between gap-3 xl:items-start">
+                            <div className="flex min-w-0 items-center gap-3 xl:items-start">
+                              <div className="flex size-9 shrink-0 items-center justify-center rounded-2xl border border-slate-700 bg-slate-800 text-slate-200 transition group-hover:border-slate-500 group-hover:text-white xl:mt-0.5">
                                 <Icon className="size-4" />
                               </div>
 
@@ -310,26 +310,26 @@ export function BuilderSidebar({ className }: { className?: string }) {
                                 <div className="flex items-center gap-2">
                                   <span className="truncate text-sm font-semibold text-white">{block.name}</span>
                                   {block.premium ? (
-                                    <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-200">
+                                    <span className="hidden rounded-full border border-amber-400/20 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-200 xl:inline-flex">
                                       Pro
                                     </span>
                                   ) : null}
                                 </div>
 
-                                <p className="mt-1 text-[13px] leading-5 text-slate-400">
+                                <p className="mt-1 hidden text-[13px] leading-5 text-slate-400 xl:block">
                                   {block.insert?.description ?? "Drag to insert this block."}
                                 </p>
                               </div>
                             </div>
 
-                            <div className="flex flex-col items-end gap-2 text-slate-500 transition group-hover:text-slate-300">
+                            <div className="hidden flex-col items-end gap-2 text-slate-500 transition group-hover:text-slate-300 xl:flex">
                               <GripVertical className="size-4" />
                               <ArrowRight className="size-4" />
                             </div>
                           </div>
 
                           {block.insert?.keywords?.length ? (
-                            <div className="mt-3 flex flex-wrap gap-2">
+                            <div className="mt-3 hidden flex-wrap gap-2 xl:flex">
                               {block.insert.keywords.slice(0, 3).map((keyword) => (
                                 <span
                                   key={keyword}

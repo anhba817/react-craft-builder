@@ -47,3 +47,4 @@ export {
   parsePaletteDragItem,
   serializePaletteDragItem,
 } from "./builder/react/dnd/payload";
+export { resolvePaletteDropTarget } from "./builder/react/dnd/dropTarget";

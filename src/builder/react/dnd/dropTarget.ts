@@ -8,19 +8,28 @@ type IndicatorRect = {
   width: number;
 };
 
+type DropAxis = "horizontal" | "vertical";
+
 export type BuilderInsertTarget = {
   index?: number;
   parentId: string;
 };
 
 export type BuilderDropIndicator = {
+  axis: DropAxis;
   canvasRect: IndicatorRect;
   lineRect: IndicatorRect;
+  slotRect: IndicatorRect;
 };
 
 export type ResolvedPaletteDropTarget = BuilderInsertTarget & {
+  axis: DropAxis;
   indicator: BuilderDropIndicator | null;
 };
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(Math.max(value, min), max);
+}
 
 function getNodeDepth(nodeId: string, nodes: ReturnType<BuilderEditorQuery["getState"]>["nodes"]) {
   let depth = 0;
@@ -39,6 +48,7 @@ function getCanvasIndicator(
   parentId: string,
   index: number,
   containerRect: DOMRect,
+  axis: DropAxis,
 ) {
   const nodes = query.getState().nodes;
   const canvasNode = nodes[parentId];
@@ -55,16 +65,80 @@ function getCanvasIndicator(
   const childRect = childNode?.dom?.getBoundingClientRect();
   const previousRect = previousChildNode?.dom?.getBoundingClientRect();
 
-  const lineTop = childRect
+  const inset = 16;
+  const maxInnerWidth = Math.max(canvasRect.width - inset * 2, 0);
+  const maxInnerHeight = Math.max(canvasRect.height - inset * 2, 0);
+
+  if (axis === "horizontal") {
+    const rawLineLeft = childRect
+      ? childRect.left
+      : previousRect
+        ? previousRect.right
+        : canvasRect.left + Math.min(24, canvasRect.width / 2);
+    const rawLineTop = childRect?.top ?? previousRect?.top ?? canvasRect.top + inset;
+    const lineHeight = Math.max(childRect?.height ?? previousRect?.height ?? maxInnerHeight, 0);
+    const lineTop = clamp(rawLineTop, canvasRect.top + inset, canvasRect.bottom - inset - lineHeight);
+    const lineLeft = clamp(rawLineLeft, canvasRect.left + inset, canvasRect.right - inset);
+    const slotWidth = Math.min(childRect || previousRect ? 40 : 56, maxInnerWidth);
+    const slotHeight = Math.max(lineHeight, Math.min(maxInnerHeight, 56));
+    const slotLeft = clamp(
+      lineLeft - slotWidth / 2,
+      canvasRect.left + inset,
+      canvasRect.right - inset - slotWidth,
+    );
+    const slotTop = clamp(
+      lineTop,
+      canvasRect.top + inset,
+      canvasRect.bottom - inset - slotHeight,
+    );
+
+    return {
+      axis,
+      canvasRect: {
+        height: canvasRect.height,
+        left: canvasRect.left - containerRect.left,
+        top: canvasRect.top - containerRect.top,
+        width: canvasRect.width,
+      },
+      lineRect: {
+        height: lineHeight,
+        left: lineLeft - containerRect.left,
+        top: lineTop - containerRect.top,
+        width: 2,
+      },
+      slotRect: {
+        height: slotHeight,
+        left: slotLeft - containerRect.left,
+        top: slotTop - containerRect.top,
+        width: slotWidth,
+      },
+    };
+  }
+
+  const rawLineTop = childRect
     ? childRect.top
     : previousRect
       ? previousRect.bottom
       : canvasRect.top + Math.min(24, canvasRect.height / 2);
-
-  const lineLeft = childRect?.left ?? previousRect?.left ?? canvasRect.left + 16;
-  const lineWidth = childRect?.width ?? previousRect?.width ?? Math.max(canvasRect.width - 32, 0);
+  const rawLineLeft = childRect?.left ?? previousRect?.left ?? canvasRect.left + inset;
+  const lineWidth = Math.max(childRect?.width ?? previousRect?.width ?? maxInnerWidth, 0);
+  const lineTop = clamp(rawLineTop, canvasRect.top + inset, canvasRect.bottom - inset);
+  const lineLeft = clamp(rawLineLeft, canvasRect.left + inset, canvasRect.right - inset - lineWidth);
+  const slotHeight = Math.min(childRect || previousRect ? 36 : 56, maxInnerHeight);
+  const slotWidth = Math.max(lineWidth, Math.min(maxInnerWidth, 56));
+  const slotTop = clamp(
+    lineTop - slotHeight / 2,
+    canvasRect.top + inset,
+    canvasRect.bottom - inset - slotHeight,
+  );
+  const slotLeft = clamp(
+    lineLeft,
+    canvasRect.left + inset,
+    canvasRect.right - inset - slotWidth,
+  );
 
   return {
+    axis,
     canvasRect: {
       height: canvasRect.height,
       left: canvasRect.left - containerRect.left,
@@ -77,7 +151,46 @@ function getCanvasIndicator(
       top: lineTop - containerRect.top,
       width: lineWidth,
     },
+    slotRect: {
+      height: slotHeight,
+      left: slotLeft - containerRect.left,
+      top: slotTop - containerRect.top,
+      width: slotWidth,
+    },
   };
+}
+
+function getCanvasFlowAxis(query: BuilderEditorQuery, parentId: string): DropAxis {
+  const nodes = query.getState().nodes;
+  const canvasDom = nodes[parentId]?.dom as HTMLElement | undefined;
+  const styles = canvasDom?.ownerDocument?.defaultView?.getComputedStyle?.(canvasDom);
+
+  if (styles) {
+    if (styles.display === "flex" || styles.display === "inline-flex") {
+      return styles.flexDirection.startsWith("row") ? "horizontal" : "vertical";
+    }
+
+    if (styles.display === "grid" || styles.display === "inline-grid") {
+      return styles.gridAutoFlow.startsWith("column") ? "horizontal" : "vertical";
+    }
+  }
+
+  const childRects = query
+    .node(parentId)
+    .childNodes()
+    .map((childId) => nodes[childId]?.dom?.getBoundingClientRect())
+    .filter((rect): rect is DOMRect => Boolean(rect));
+
+  if (childRects.length >= 2) {
+    const firstRect = childRects[0];
+    const lastRect = childRects[childRects.length - 1];
+    const horizontalDistance = Math.abs(lastRect.left - firstRect.left);
+    const verticalDistance = Math.abs(lastRect.top - firstRect.top);
+
+    return horizontalDistance > verticalDistance ? "horizontal" : "vertical";
+  }
+
+  return "vertical";
 }
 
 function getDeepestCanvasId(
@@ -94,10 +207,13 @@ function getDeepestCanvasId(
 function getCanvasInsertTarget(
   query: BuilderEditorQuery,
   parentId: string,
+  clientX: number,
   clientY: number,
+  axis: DropAxis,
 ): BuilderInsertTarget {
   const nodes = query.getState().nodes;
   const childIds = query.node(parentId).childNodes();
+  const pointer = axis === "horizontal" ? clientX : clientY;
 
   for (const [index, childId] of childIds.entries()) {
     const childRect = nodes[childId]?.dom?.getBoundingClientRect();
@@ -106,7 +222,12 @@ function getCanvasInsertTarget(
       continue;
     }
 
-    if (clientY < childRect.top + childRect.height / 2) {
+    const midpoint =
+      axis === "horizontal"
+        ? childRect.left + childRect.width / 2
+        : childRect.top + childRect.height / 2;
+
+    if (pointer < midpoint) {
       return {
         parentId,
         index,
@@ -164,12 +285,14 @@ export function getDefaultInsertTarget(
 }
 
 export function resolvePaletteDropTarget({
+  clientX,
   clientY,
   containerRect,
   query,
   selectedId,
   targetElement,
 }: {
+  clientX: number;
   clientY: number;
   containerRect: DOMRect;
   query: BuilderEditorQuery;
@@ -178,11 +301,13 @@ export function resolvePaletteDropTarget({
 }): ResolvedPaletteDropTarget {
   const hoveredCanvasId = targetElement ? getDeepestCanvasId(query, targetElement) : null;
   const target = hoveredCanvasId
-    ? getCanvasInsertTarget(query, hoveredCanvasId, clientY)
+    ? getCanvasInsertTarget(query, hoveredCanvasId, clientX, clientY, getCanvasFlowAxis(query, hoveredCanvasId))
     : getDefaultInsertTarget(query, selectedId);
+  const axis = getCanvasFlowAxis(query, target.parentId);
 
   return {
     ...target,
-    indicator: getCanvasIndicator(query, target.parentId, target.index ?? 0, containerRect),
+    axis,
+    indicator: getCanvasIndicator(query, target.parentId, target.index ?? 0, containerRect, axis),
   };
 }

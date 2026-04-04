@@ -160,6 +160,106 @@ test("drag payload serialization round-trips safely", () => {
   assert.equal(testing.parsePaletteDragItem("not-json"), null);
 });
 
+test("drop target resolution follows horizontal canvas layout", () => {
+  const targetElement = {} as HTMLElement;
+  const ownerDocument = {
+    defaultView: {
+      getComputedStyle() {
+        return {
+          display: "flex",
+          flexDirection: "row",
+          gridAutoFlow: "row",
+        };
+      },
+    },
+  };
+  const createRect = (left: number, top: number, width: number, height: number) => ({
+    bottom: top + height,
+    height,
+    left,
+    right: left + width,
+    top,
+    width,
+    x: left,
+    y: top,
+    toJSON() {
+      return this;
+    },
+  });
+  const canvasRect = createRect(100, 100, 320, 120);
+  const firstChildRect = createRect(120, 120, 100, 80);
+  const secondChildRect = createRect(240, 120, 100, 80);
+  const nodes = {
+    ROOT: {
+      data: { isCanvas: true, parent: null },
+      dom: null,
+      id: "ROOT",
+    },
+    childA: {
+      data: { isCanvas: false, parent: "stack" },
+      dom: {
+        getBoundingClientRect: () => firstChildRect,
+      },
+      id: "childA",
+    },
+    childB: {
+      data: { isCanvas: false, parent: "stack" },
+      dom: {
+        getBoundingClientRect: () => secondChildRect,
+      },
+      id: "childB",
+    },
+    stack: {
+      data: { isCanvas: true, parent: "ROOT" },
+      dom: {
+        contains(node: unknown) {
+          return node === targetElement;
+        },
+        getBoundingClientRect: () => canvasRect,
+        ownerDocument,
+      },
+      id: "stack",
+    },
+  };
+  const query = {
+    getState() {
+      return { nodes };
+    },
+    node(id: keyof typeof nodes) {
+      return {
+        childNodes() {
+          if (id === "ROOT") {
+            return ["stack"];
+          }
+
+          return id === "stack" ? ["childA", "childB"] : [];
+        },
+        get() {
+          return nodes[id];
+        },
+        isCanvas() {
+          return Boolean(nodes[id].data.isCanvas);
+        },
+      };
+    },
+  };
+
+  const target = testing.resolvePaletteDropTarget({
+    clientX: 210,
+    clientY: 150,
+    containerRect: createRect(0, 0, 640, 480) as DOMRect,
+    query: query as never,
+    selectedId: null,
+    targetElement,
+  });
+
+  assert.equal(target.axis, "horizontal");
+  assert.equal(target.parentId, "stack");
+  assert.equal(target.index, 1);
+  assert.equal(target.indicator?.lineRect.width, 2);
+  assert.equal(target.indicator?.lineRect.height, 80);
+});
+
 test("history shortcut helper maps undo and redo correctly", () => {
   assert.equal(
     testing.getHistoryCommand({ ctrlKey: true, key: "z", metaKey: false, shiftKey: false }),
