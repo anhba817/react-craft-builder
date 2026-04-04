@@ -6,6 +6,7 @@ export type StackBlockProps = {
   align?: "center" | "end" | "start" | "stretch";
   direction?: "horizontal" | "vertical";
   gap?: "lg" | "md" | "sm";
+  justify?: "around" | "between" | "center" | "end" | "evenly" | "start";
   padding?: "lg" | "md" | "sm";
 };
 
@@ -33,11 +34,21 @@ const alignClasses = {
   stretch: "items-stretch",
 } as const;
 
+const justifyClasses = {
+  around: "justify-around",
+  between: "justify-between",
+  center: "justify-center",
+  end: "justify-end",
+  evenly: "justify-evenly",
+  start: "justify-start",
+} as const;
+
 export const StackComponent = ({
   align = "stretch",
   children,
   direction = "vertical",
   gap = "md",
+  justify = "start",
   padding = "md",
 }: BlockComponentProps<StackBlockProps>) => {
   const {
@@ -55,6 +66,7 @@ export const StackComponent = ({
         gapClasses[gap],
         paddingClasses[padding],
         alignClasses[align],
+        justifyClasses[justify],
       )}
     >
       {children ? (

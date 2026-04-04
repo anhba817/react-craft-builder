@@ -124,7 +124,7 @@ function BuilderEditorCanvas({ children }: PropsWithChildren) {
       targetElement: event.target instanceof HTMLElement ? event.target : null,
     });
 
-    const nodeTree = createBlockNodeTree({ block, query });
+    const nodeTree = createBlockNodeTree({ block, builder, query });
     const validation = validatePaletteDropTarget({
       builder,
       incomingNode: nodeTree.nodes[nodeTree.rootNodeId],
@@ -187,7 +187,7 @@ function BuilderEditorCanvas({ children }: PropsWithChildren) {
       return;
     }
 
-    const nodeTree = createBlockNodeTree({ block, query });
+    const nodeTree = createBlockNodeTree({ block, builder, query });
     const validation = validatePaletteDropTarget({
       builder,
       incomingNode: nodeTree.nodes[nodeTree.rootNodeId],

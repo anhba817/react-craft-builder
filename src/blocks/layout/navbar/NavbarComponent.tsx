@@ -1,5 +1,6 @@
 import { useNode } from "@craftjs/core";
 import type { BlockComponentProps } from "@/blocks/types";
+import { hasRenderableChildren } from "@/lib/hasRenderableChildren";
 import { cn } from "@/lib/utils";
 
 export type NavbarBlockProps = {
@@ -26,6 +27,7 @@ export const NavbarComponent = ({
   const {
     connectors: { connect, drag },
   } = useNode();
+  const hasChildren = hasRenderableChildren(children);
 
   return (
     <header
@@ -33,12 +35,12 @@ export const NavbarComponent = ({
         connect(drag(ref!));
       }}
       className={cn(
-        "flex w-full items-center justify-between gap-4 rounded-2xl border border-border",
+        "flex min-h-16 w-full items-center justify-between gap-4 rounded-2xl border border-border",
         paddingClasses[padding],
         toneClasses[tone],
       )}
     >
-      {children ? (
+      {hasChildren ? (
         children
       ) : (
         <div className="flex min-h-12 w-full items-center justify-center rounded-xl border border-dashed border-border/80 bg-background/70 text-sm text-muted-foreground">

@@ -1,4 +1,6 @@
 export { canvasTemplateNode, templateNode } from "./blocks/templateNodes";
+export { hasRenderableChildren } from "./lib/hasRenderableChildren";
+export { createBlockNodeTree } from "./builder/craft/createNodeTree";
 export {
   createFetchDocumentRepository,
   createLocalDocumentRepository,

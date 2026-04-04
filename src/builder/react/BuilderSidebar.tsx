@@ -1,6 +1,7 @@
 import { useEditor } from "@craftjs/core";
 import {
   ArrowRight,
+  ChevronRight,
   FileStack,
   GripVertical,
   Image as ImageIcon,
@@ -85,6 +86,9 @@ export function BuilderSidebar() {
   const builder = useBuilder();
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<"all" | BuilderInsertItem["category"]>("all");
+  const [collapsedCategories, setCollapsedCategories] = useState<
+    Partial<Record<BuilderInsertItem["category"], boolean>>
+  >({});
   const insertableBlocks = useMemo(() => builder.getInsertableBlocks(), [builder]);
   const { actions, selectedId } = useEditor((state) => ({
     selectedId: Array.from(state.events.selected).at(-1) ?? null,
@@ -141,6 +145,13 @@ export function BuilderSidebar() {
       );
       event.dataTransfer.setData("text/plain", blockType);
     };
+
+  const toggleCategory = (category: BuilderInsertItem["category"]) => {
+    setCollapsedCategories((current) => ({
+      ...current,
+      [category]: !current[category],
+    }));
+  };
 
   return (
     <aside className="flex flex-col border-b border-slate-800 bg-[#111827] text-left text-slate-50 xl:h-full xl:flex-row xl:border-r xl:border-b-0">
@@ -240,75 +251,95 @@ export function BuilderSidebar() {
           {groupedBlocks.length ? (
             groupedBlocks.map(([category, blocks]) => (
               <section key={category} className="space-y-2.5">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="text-[11px] font-medium uppercase tracking-[0.28em] text-slate-500">
-                      {categoryMeta[category].eyebrow}
+                <button
+                  aria-controls={`sidebar-category-${category}`}
+                  aria-expanded={!collapsedCategories[category]}
+                  className="flex w-full items-start justify-between gap-3 rounded-2xl text-left transition hover:bg-slate-900/40"
+                  onClick={() => toggleCategory(category)}
+                  type="button"
+                >
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border border-slate-800 bg-slate-900/70 text-slate-500">
+                      <ChevronRight
+                        className={cn(
+                          "size-4 transition-transform duration-200",
+                          collapsedCategories[category] ? "rotate-0" : "rotate-90",
+                        )}
+                      />
                     </div>
-                    <p className="mt-1 text-sm text-slate-400">{categoryMeta[category].hint}</p>
+
+                    <div>
+                      <div className="text-[11px] font-medium uppercase tracking-[0.28em] text-slate-500">
+                        {categoryMeta[category].eyebrow}
+                      </div>
+                      <p className="mt-1 text-sm text-slate-400">{categoryMeta[category].hint}</p>
+                    </div>
                   </div>
+
                   <div className="rounded-full border border-slate-800 bg-slate-900/70 px-2 py-1 text-xs text-slate-500">
                     {blocks.length}
                   </div>
-                </div>
+                </button>
 
-                <div className="space-y-2.5">
-                  {blocks.map((block) => {
-                    const Icon = getBlockIcon(block);
+                {!collapsedCategories[category] ? (
+                  <div className="space-y-2.5" id={`sidebar-category-${category}`}>
+                    {blocks.map((block) => {
+                      const Icon = getBlockIcon(block);
 
-                    return (
-                      <button
-                        key={block.type}
-                        className="group w-full cursor-grab rounded-[26px] border border-slate-800 bg-slate-900/80 px-3.5 py-3.5 text-left transition hover:border-slate-600 hover:bg-slate-900 active:cursor-grabbing"
-                        draggable
-                        onDragStart={handleDragStart(block.type)}
-                        title="Drag onto the canvas to insert"
-                        type="button"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex min-w-0 gap-3">
-                            <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-2xl border border-slate-700 bg-slate-800 text-slate-200 transition group-hover:border-slate-500 group-hover:text-white">
-                              <Icon className="size-4" />
-                            </div>
-
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2">
-                                <span className="truncate text-sm font-semibold text-white">{block.name}</span>
-                                {block.premium ? (
-                                  <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-200">
-                                    Pro
-                                  </span>
-                                ) : null}
+                      return (
+                        <button
+                          key={block.type}
+                          className="group w-full cursor-grab rounded-[26px] border border-slate-800 bg-slate-900/80 px-3.5 py-3.5 text-left transition hover:border-slate-600 hover:bg-slate-900 active:cursor-grabbing"
+                          draggable
+                          onDragStart={handleDragStart(block.type)}
+                          title="Drag onto the canvas to insert"
+                          type="button"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex min-w-0 gap-3">
+                              <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-2xl border border-slate-700 bg-slate-800 text-slate-200 transition group-hover:border-slate-500 group-hover:text-white">
+                                <Icon className="size-4" />
                               </div>
 
-                              <p className="mt-1 text-[13px] leading-5 text-slate-400">
-                                {block.insert?.description ?? "Drag to insert this block."}
-                              </p>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span className="truncate text-sm font-semibold text-white">{block.name}</span>
+                                  {block.premium ? (
+                                    <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-200">
+                                      Pro
+                                    </span>
+                                  ) : null}
+                                </div>
+
+                                <p className="mt-1 text-[13px] leading-5 text-slate-400">
+                                  {block.insert?.description ?? "Drag to insert this block."}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-col items-end gap-2 text-slate-500 transition group-hover:text-slate-300">
+                              <GripVertical className="size-4" />
+                              <ArrowRight className="size-4" />
                             </div>
                           </div>
 
-                          <div className="flex flex-col items-end gap-2 text-slate-500 transition group-hover:text-slate-300">
-                            <GripVertical className="size-4" />
-                            <ArrowRight className="size-4" />
-                          </div>
-                        </div>
-
-                        {block.insert?.keywords?.length ? (
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            {block.insert.keywords.slice(0, 3).map((keyword) => (
-                              <span
-                                key={keyword}
-                                className="rounded-full border border-slate-800 bg-slate-950/60 px-2.5 py-1 text-[11px] text-slate-500"
-                              >
-                                {keyword}
-                              </span>
-                            ))}
-                          </div>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
+                          {block.insert?.keywords?.length ? (
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              {block.insert.keywords.slice(0, 3).map((keyword) => (
+                                <span
+                                  key={keyword}
+                                  className="rounded-full border border-slate-800 bg-slate-950/60 px-2.5 py-1 text-[11px] text-slate-500"
+                                >
+                                  {keyword}
+                                </span>
+                              ))}
+                            </div>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
               </section>
             ))
           ) : (

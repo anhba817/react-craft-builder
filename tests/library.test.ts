@@ -1,7 +1,10 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import type { SerializedNodes } from "@craftjs/core";
+import { test } from "vitest";
 
-const testing = await import(new URL("../dist/test/testing.js", import.meta.url));
+import * as testing from "../src/testing";
+
+const asSerializedNodes = (nodes: unknown) => nodes as SerializedNodes;
 
 test("template helpers create expected node shapes", () => {
   const textNode = testing.templateNode("Text", { text: "Hello" });
@@ -64,6 +67,86 @@ test("navbar template expands into brand, links, and CTA", () => {
   assert.equal(navbarTree.children?.[0]?.children?.[2]?.type, "Button");
 });
 
+test("renderable children helper ignores empty child collections", () => {
+  assert.equal(testing.hasRenderableChildren(null), false);
+  assert.equal(testing.hasRenderableChildren([]), false);
+  assert.equal(testing.hasRenderableChildren([null, false, undefined]), false);
+  assert.equal(testing.hasRenderableChildren("Navbar"), true);
+  assert.equal(testing.hasRenderableChildren([null, "Navbar"]), true);
+});
+
+test("template node trees resolve registered block components instead of string tags", () => {
+  type MockComponent = (() => void) & { displayName: string };
+
+  const NavbarMock = (() => {}) as MockComponent;
+  const StackMock = (() => {}) as MockComponent;
+  const TextMock = (() => {}) as MockComponent;
+  const ButtonMock = (() => {}) as MockComponent;
+
+  NavbarMock.displayName = "Navbar";
+  StackMock.displayName = "Stack";
+  TextMock.displayName = "Text";
+  ButtonMock.displayName = "Button";
+
+  const builder = {
+    getBlock(type: string) {
+      return {
+        Navbar: { component: NavbarMock },
+        Stack: { component: StackMock },
+        Text: { component: TextMock },
+        Button: { component: ButtonMock },
+      }[type as "Button" | "Navbar" | "Stack" | "Text"];
+    },
+  };
+
+  let nextId = 0;
+  const query = {
+    parseFreshNode({ data }: { data: { isCanvas?: boolean; props?: Record<string, unknown>; type: unknown } }) {
+      return {
+        toNode() {
+          nextId += 1;
+
+          return {
+            id: `node-${nextId}`,
+            data: {
+              custom: {},
+              hidden: false,
+              isCanvas: Boolean(data.isCanvas),
+              linkedNodes: {},
+              nodes: [],
+              parent: null,
+              props: data.props ?? {},
+              type: data.type,
+            },
+          };
+        },
+      };
+    },
+    parseReactElement() {
+      throw new Error("parseReactElement should not be called for template blocks");
+    },
+  };
+
+  const block = {
+    createNodeTree: () => testing.createNavbarTemplate({ padding: "md", tone: "default" }),
+    defaultProps: { padding: "md", tone: "default" },
+  };
+  const tree = testing.createBlockNodeTree({
+    block: block as never,
+    builder: builder as never,
+    query: query as never,
+  });
+  const rootNode = tree.nodes[tree.rootNodeId];
+  const stackNode = tree.nodes[rootNode.data.nodes[0]];
+  const rootType = rootNode.data.type as MockComponent;
+  const stackType = stackNode.data.type as MockComponent;
+
+  assert.equal(typeof rootNode.data.type, "function");
+  assert.equal(typeof stackNode.data.type, "function");
+  assert.equal(rootType.displayName, "Navbar");
+  assert.equal(stackType.displayName, "Stack");
+});
+
 test("drag payload serialization round-trips safely", () => {
   const payload = testing.serializePaletteDragItem({
     blockType: "HeroSection",
@@ -116,7 +199,7 @@ test("selection shortcut helper maps editing commands correctly", () => {
 });
 
 test("document persistence helpers serialize and parse JSON", () => {
-  const serializedNodes = {
+  const serializedNodes = asSerializedNodes({
     ROOT: {
       hidden: false,
       isCanvas: true,
@@ -124,9 +207,10 @@ test("document persistence helpers serialize and parse JSON", () => {
       nodes: [],
       parent: null,
       props: {},
+      displayName: "div",
       type: { resolvedName: "div" },
     },
-  };
+  });
 
   const output = testing.serializeDocument(serializedNodes);
   const parsed = testing.parseSerializedDocument(output);
@@ -138,7 +222,7 @@ test("document persistence helpers serialize and parse JSON", () => {
 });
 
 test("stored document helpers round-trip a versioned envelope", () => {
-  const serializedNodes = {
+  const serializedNodes = asSerializedNodes({
     ROOT: {
       hidden: false,
       isCanvas: true,
@@ -146,9 +230,10 @@ test("stored document helpers round-trip a versioned envelope", () => {
       nodes: [],
       parent: null,
       props: {},
+      displayName: "div",
       type: { resolvedName: "div" },
     },
-  };
+  });
 
   const stored = testing.serializeStoredDocument(serializedNodes, {
     author: "OpenAI",
@@ -175,7 +260,7 @@ test("stored document helpers round-trip a versioned envelope", () => {
 });
 
 test("stored document migrations upgrade older envelopes", () => {
-  const serializedNodes = {
+  const serializedNodes = asSerializedNodes({
     ROOT: {
       hidden: false,
       isCanvas: true,
@@ -183,9 +268,10 @@ test("stored document migrations upgrade older envelopes", () => {
       nodes: [],
       parent: null,
       props: { migrated: false },
+      displayName: "div",
       type: { resolvedName: "div" },
     },
-  };
+  });
 
   const builder = testing.createBuilder({
     plugins: [
@@ -243,7 +329,7 @@ test("stored document migrations upgrade older envelopes", () => {
 });
 
 test("button migration upgrades legacy children prop into current label schema", () => {
-  const serializedNodes = {
+  const serializedNodes = asSerializedNodes({
     ROOT: {
       hidden: false,
       isCanvas: true,
@@ -251,6 +337,7 @@ test("button migration upgrades legacy children prop into current label schema",
       nodes: ["button-1"],
       parent: null,
       props: {},
+      displayName: "div",
       type: { resolvedName: "div" },
     },
     "button-1": {
@@ -262,9 +349,10 @@ test("button migration upgrades legacy children prop into current label schema",
       props: {
         children: "Legacy CTA",
       },
+      displayName: "Button",
       type: { resolvedName: "Button" },
     },
-  };
+  });
 
   const builder = testing.createBuilder({
     plugins: [
@@ -306,7 +394,7 @@ test("button migration upgrades legacy children prop into current label schema",
 });
 
 test("multiple block migrations from the same version compose together", () => {
-  const serializedNodes = {
+  const serializedNodes = asSerializedNodes({
     ROOT: {
       hidden: false,
       isCanvas: true,
@@ -314,6 +402,7 @@ test("multiple block migrations from the same version compose together", () => {
       nodes: ["button-1", "image-1"],
       parent: null,
       props: {},
+      displayName: "div",
       type: { resolvedName: "div" },
     },
     "button-1": {
@@ -323,6 +412,7 @@ test("multiple block migrations from the same version compose together", () => {
       nodes: [],
       parent: "ROOT",
       props: { children: "Legacy CTA" },
+      displayName: "Button",
       type: { resolvedName: "Button" },
     },
     "image-1": {
@@ -332,9 +422,10 @@ test("multiple block migrations from the same version compose together", () => {
       nodes: [],
       parent: "ROOT",
       props: { url: "https://example.com/legacy.png" },
+      displayName: "Image",
       type: { resolvedName: "Image" },
     },
-  };
+  });
 
   const builder = testing.createBuilder({
     plugins: [
@@ -434,7 +525,7 @@ test("document store can duplicate an existing document", () => {
         title: "Landing Page",
         updatedAt: "2026-04-01T12:00:00.000Z",
       },
-      nodes: { ROOT: { hidden: false, isCanvas: true, linkedNodes: {}, nodes: [], parent: null, props: {}, type: { resolvedName: "div" } } },
+      nodes: asSerializedNodes({ ROOT: { hidden: false, isCanvas: true, linkedNodes: {}, nodes: [], parent: null, props: {}, displayName: "div", type: { resolvedName: "div" } } }),
     }),
   ], "doc-1");
 
@@ -476,16 +567,16 @@ test("document store can rename a document", () => {
 });
 
 test("local document repository saves and loads document stores", async () => {
-  const storage = new Map();
+  const storage = new Map<string, string>();
   const repository = testing.createLocalDocumentRepository({
     storage: {
-      getItem(key) {
+      getItem(key: string) {
         return storage.get(key) ?? null;
       },
-      removeItem(key) {
+      removeItem(key: string) {
         storage.delete(key);
       },
-      setItem(key, value) {
+      setItem(key: string, value: string) {
         storage.set(key, value);
       },
     },
@@ -499,8 +590,15 @@ test("local document repository saves and loads document stores", async () => {
 });
 
 test("fetch document repository loads and saves through fetch", async () => {
-  const calls = [];
-  const fetchImpl = async (url, init = {}) => {
+  const calls: Array<{ init: RequestInit; url: string }> = [];
+  const fetchImpl: typeof fetch = async (input, init = {}) => {
+    const url =
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.toString()
+          : input.url;
+
     calls.push({ init, url });
 
     if (init.method === "GET") {
@@ -528,7 +626,7 @@ test("fetch document repository loads and saves through fetch", async () => {
 
 test("local document repository reads legacy document-store keys", async () => {
   const legacyStore = testing.createDocumentStore();
-  const storage = new Map([
+  const storage = new Map<string, string>([
     [
       testing.LEGACY_BUILDER_DOCUMENTS_STORAGE_KEY,
       JSON.stringify({
@@ -539,13 +637,13 @@ test("local document repository reads legacy document-store keys", async () => {
   ]);
   const repository = testing.createLocalDocumentRepository({
     storage: {
-      getItem(key) {
+      getItem(key: string) {
         return storage.get(key) ?? null;
       },
-      removeItem(key) {
+      removeItem(key: string) {
         storage.delete(key);
       },
-      setItem(key, value) {
+      setItem(key: string, value: string) {
         storage.set(key, value);
       },
     },

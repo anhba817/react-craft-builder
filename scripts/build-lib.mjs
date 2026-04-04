@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
+import { existsSync, renameSync, rmSync } from "node:fs";
 import { build } from "vite";
 
-const entries = ["index", "core", "react", "craft", "plugins", "styles", "testing"];
+const entries = ["index", "core", "react", "craft", "plugins", "styles"];
 
 for (const [index, entry] of entries.entries()) {
   process.env.LIB_ENTRY = entry;
@@ -18,15 +18,5 @@ for (const [index, entry] of entries.entries()) {
     }
 
     rmSync("dist/lib/styles.js", { force: true });
-  }
-
-  if (entry === "testing") {
-    mkdirSync("dist/test", { recursive: true });
-
-    if (existsSync("dist/lib/testing.js")) {
-      renameSync("dist/lib/testing.js", "dist/test/testing.js");
-    }
-
-    rmSync("dist/types/testing.d.ts", { force: true });
   }
 }

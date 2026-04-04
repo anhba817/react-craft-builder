@@ -1,7 +1,7 @@
 import path from "path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 
 const externalPackages = ["react", "react-dom", "@craftjs/core"];
 
@@ -12,7 +12,6 @@ const libraryEntries = {
   craft: path.resolve(__dirname, "src/craft.ts"),
   plugins: path.resolve(__dirname, "src/plugins.ts"),
   styles: path.resolve(__dirname, "src/styles.ts"),
-  testing: path.resolve(__dirname, "src/testing.ts"),
 } as const;
 
 export default defineConfig(({ mode }) => {
@@ -57,5 +56,9 @@ export default defineConfig(({ mode }) => {
       : {
           outDir: "dist/demo",
         },
+    test: {
+      environment: "node",
+      include: ["tests/**/*.test.ts"],
+    },
   };
 });
